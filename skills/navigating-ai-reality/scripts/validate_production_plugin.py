@@ -64,6 +64,9 @@ async def _verify_http_asgi_gate() -> None:
 
     lifespan_in: asyncio.Queue = asyncio.Queue()
     lifespan_out: asyncio.Queue = asyncio.Queue()
+    # The server fails closed without a token, so set it before lifespan startup.
+    prev_token = os.environ.get("REALITY_LENS_BEARER_TOKEN")
+    os.environ["REALITY_LENS_BEARER_TOKEN"] = "gate11-ci-bearer-token"
     lifespan_task = asyncio.create_task(
         http_entry.app({"type": "lifespan", "asgi": {"version": "3.0"}}, lifespan_in.get, lifespan_out.put)
     )
@@ -71,10 +74,7 @@ async def _verify_http_asgi_gate() -> None:
     startup_msg = await asyncio.wait_for(lifespan_out.get(), timeout=5.0)
     assert startup_msg["type"] == "lifespan.startup.complete", f"Lifespan startup failed: {startup_msg}"
 
-    prev_token = os.environ.get("REALITY_LENS_BEARER_TOKEN")
     try:
-        os.environ["REALITY_LENS_BEARER_TOKEN"] = "gate11-ci-bearer-token"
-
         st_health, body_health = await _send_asgi_http("/health", "GET")
         assert st_health == 200, f"Expected 200 on /health, got {st_health}"
         health_data = json.loads(body_health.decode("utf-8"))
