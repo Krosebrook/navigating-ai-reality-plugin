@@ -42,6 +42,15 @@ This repository includes `reality_lens_http_app.py` (fail-closed Bearer auth, ex
 
 ## 2. Local Claude Code Plugin Installation (`stdio`)
 
+Install from this repo's own marketplace (Claude Code 2.1.275 or later):
+
+```
+/plugin marketplace add Krosebrook/navigating-ai-reality-plugin
+/plugin install navigating-ai-reality-plugin@navigating-ai-reality
+```
+
+Or clone and run the installer:
+
 ```bash
 git clone https://github.com/Krosebrook/navigating-ai-reality-plugin.git
 cd navigating-ai-reality-plugin

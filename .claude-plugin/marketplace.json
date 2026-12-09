@@ -1,0 +1,16 @@
+{
+  "name": "navigating-ai-reality",
+  "description": "Single-plugin marketplace for Reality Lens (navigating-ai-reality-plugin).",
+  "owner": {
+    "name": "Kyle Rosebrook",
+    "url": "https://github.com/Krosebrook"
+  },
+  "plugins": [
+    {
+      "name": "navigating-ai-reality-plugin",
+      "source": "./",
+      "description": "Reality Lens: plain-language AI reality checks, scam and career radar, and safety prompts for non-technical users.",
+      "category": "education"
+    }
+  ]
+}
