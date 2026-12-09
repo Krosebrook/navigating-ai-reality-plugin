@@ -3,9 +3,17 @@
 Reality Lens v3.0.0 — Remote Streamable HTTP ASGI Entrypoint
 ============================================================
 Exposes all 11 Reality Lens MCP tools over MCP Streamable HTTP at `/mcp`
-with a `<2s` `/health` probe, forwarded-TLS header support, DNS-rebinding/Host
-compatibility for cloud hosts (Render, Cloud Run, Railway, Fly.io), and optional
-constant-time Bearer token authentication (`REALITY_LENS_BEARER_TOKEN`).
+with a `<2s` `/health` probe.
+
+Security posture (fail closed):
+- `REALITY_LENS_BEARER_TOKEN` is required. Without it the server refuses to start
+  (ASGI lifespan startup fails) and every non-health route answers 503.
+- CORS is off unless `REALITY_LENS_CORS_ORIGINS` lists exact origins (comma separated).
+  A wildcard `*` is ignored.
+- The Host header must be localhost, `RENDER_EXTERNAL_HOSTNAME`, or a name listed in
+  `REALITY_LENS_ALLOWED_HOSTS` (comma separated). Anything else gets 421.
+- Forwarded headers are trusted only from `REALITY_LENS_FORWARDED_ALLOW_IPS`
+  (default 127.0.0.1), never from `*`.
 """
 from __future__ import annotations
 
@@ -24,12 +32,63 @@ for _cand in (HERE, HERE / "skills" / "navigating-ai-reality" / "scripts"):
 
 import reality_lens_mcp_server as srv  # noqa: E402
 
+_LOCAL_HOSTS = ("localhost", "127.0.0.1", "[::1]")
+_HEALTH_PATHS = ("/", "/health", "/api/health")
+
+
+def _env_list(*names: str) -> list[str]:
+    """Merge comma-separated env vars into one de-duplicated list, dropping blanks."""
+    items: list[str] = []
+    for name in names:
+        for part in os.environ.get(name, "").split(","):
+            value = part.strip()
+            if value and value not in items:
+                items.append(value)
+    return items
+
+
+def bearer_token() -> str:
+    return os.environ.get("REALITY_LENS_BEARER_TOKEN", "").strip()
+
+
+def allowed_origins() -> list[str]:
+    """Exact origins allowed for CORS. `*` is never honored."""
+    return [o.rstrip("/") for o in _env_list("REALITY_LENS_CORS_ORIGINS", "REALITY_LENS_CORS_ORIGIN") if o != "*"]
+
+
+def allowed_hosts() -> list[str]:
+    """Host names (no port) allowed in the Host header. `*` is never honored."""
+    configured = [h.lower() for h in _env_list("REALITY_LENS_ALLOWED_HOSTS", "RENDER_EXTERNAL_HOSTNAME") if h != "*"]
+    return [*_LOCAL_HOSTS, *configured]
+
+
+def host_allowed(host_header: str) -> bool:
+    if not host_header:
+        # HTTP/1.0 or in-process callers; browsers (the DNS rebinding vector) always send Host.
+        return True
+    host = host_header.strip().lower()
+    if host.startswith("["):
+        name = host.split("]", 1)[0] + "]"
+    elif host.count(":") == 1:
+        name = host.rsplit(":", 1)[0]
+    else:
+        name = host
+    return name in allowed_hosts()
+
+
+def startup_config_errors() -> list[str]:
+    errors = []
+    if not bearer_token():
+        errors.append("REALITY_LENS_BEARER_TOKEN is not set; refusing to serve /mcp without authentication.")
+    return errors
+
 
 def _build_inner_mcp_asgi_app() -> Any:
     """Build the underlying Streamable HTTP ASGI app across FastMCP v2/v3 & MCP SDK."""
     sdk = getattr(srv.mcp, "_sdk", None)
     if sdk is not None:
-        # Disable localhost-only Host header lock so Render/Cloud Run hostnames don't 421
+        # The SDK's localhost-only Host lock is replaced by the allowlist in `app` below,
+        # which also covers the deployed hostname.
         settings = getattr(sdk, "settings", None)
         if settings is not None:
             if hasattr(settings, "stateless_http"):
@@ -121,14 +180,26 @@ def _build_inner_mcp_asgi_app() -> Any:
 _inner_app = _build_inner_mcp_asgi_app()
 
 
-async def _send_json(send: Callable, status: int, data: dict[str, Any], extra_headers: list[tuple[bytes, bytes]] | None = None) -> None:
+def _cors_headers(origin: str) -> list[tuple[bytes, bytes]]:
+    headers = [(b"vary", b"Origin")]
+    if origin and origin.rstrip("/") in allowed_origins():
+        headers += [
+            (b"access-control-allow-origin", origin.encode("latin1")),
+            (b"access-control-allow-headers", b"authorization, content-type, mcp-session-id, mcp-protocol-version"),
+            (b"access-control-allow-methods", b"GET, POST, DELETE, OPTIONS"),
+        ]
+    return headers
+
+
+async def _send_json(
+    send: Callable,
+    status: int,
+    data: dict[str, Any],
+    extra_headers: list[tuple[bytes, bytes]] | None = None,
+    origin: str = "",
+) -> None:
     raw = json.dumps(data).encode("utf-8")
-    headers = [
-        (b"content-type", b"application/json"),
-        (b"access-control-allow-origin", os.environ.get("REALITY_LENS_CORS_ORIGIN", "*").encode("utf-8")),
-        (b"access-control-allow-headers", b"authorization, content-type, mcp-session-id, mcp-protocol-version"),
-        (b"access-control-allow-methods", b"GET, POST, DELETE, OPTIONS"),
-    ]
+    headers = [(b"content-type", b"application/json"), *_cors_headers(origin)]
     if extra_headers:
         headers.extend(extra_headers)
     await send({"type": "http.response.start", "status": status, "headers": headers})
@@ -136,8 +207,14 @@ async def _send_json(send: Callable, status: int, data: dict[str, Any], extra_he
 
 
 async def app(scope: dict[str, Any], receive: Callable, send: Callable) -> None:
-    """Production ASGI middleware wrapping `/health`, CORS preflight, Bearer auth, and `/mcp`."""
+    """Production ASGI middleware wrapping `/health`, CORS preflight, Host allowlist, Bearer auth, and `/mcp`."""
     if scope["type"] == "lifespan":
+        errors = startup_config_errors()
+        if errors:
+            message = await receive()
+            if message["type"] == "lifespan.startup":
+                await send({"type": "lifespan.startup.failed", "message": " ".join(errors)})
+            return
         if hasattr(_inner_app, "__call__"):
             try:
                 await _inner_app(scope, receive, send)
@@ -158,12 +235,18 @@ async def app(scope: dict[str, Any], receive: Callable, send: Callable) -> None:
 
     path: str = scope.get("path", "/")
     method: str = scope.get("method", "GET").upper()
+    headers_dict = {k.decode("latin1").lower(): v.decode("latin1") for k, v in scope.get("headers", [])}
+    origin = headers_dict.get("origin", "")
 
-    if method == "OPTIONS":
-        await _send_json(send, 204, {})
+    if path not in _HEALTH_PATHS and not host_allowed(headers_dict.get("host", "")):
+        await _send_json(send, 421, {"error": "Misdirected Request", "hint": "Host is not in REALITY_LENS_ALLOWED_HOSTS"})
         return
 
-    if path in ("/", "/health", "/api/health"):
+    if method == "OPTIONS":
+        await _send_json(send, 204, {}, origin=origin)
+        return
+
+    if path in _HEALTH_PATHS:
         await _send_json(
             send,
             200,
@@ -175,24 +258,34 @@ async def app(scope: dict[str, Any], receive: Callable, send: Callable) -> None:
                 "mcp_endpoint": "/mcp",
                 "tools_registered": len(srv.TOOL_CATALOG),
                 "notebooks_synthesized": 39,
-                "auth_required": bool(os.environ.get("REALITY_LENS_BEARER_TOKEN")),
+                "auth_required": True,
+                "auth_configured": bool(bearer_token()),
             },
+            origin=origin,
         )
         return
 
-    expected_token = os.environ.get("REALITY_LENS_BEARER_TOKEN", "").strip()
-    if expected_token:
-        headers_dict = {k.decode("latin1").lower(): v.decode("latin1") for k, v in scope.get("headers", [])}
-        auth_header = headers_dict.get("authorization", "")
-        provided = auth_header[7:].strip() if auth_header.lower().startswith("bearer ") else ""
-        if not provided or not hmac.compare_digest(provided.encode("utf-8"), expected_token.encode("utf-8")):
-            await _send_json(
-                send,
-                401,
-                {"error": "Unauthorized", "hint": "Pass Authorization: Bearer <REALITY_LENS_BEARER_TOKEN>"},
-                extra_headers=[(b"www-authenticate", b'Bearer realm="reality_lens_mcp"')],
-            )
-            return
+    expected_token = bearer_token()
+    if not expected_token:
+        await _send_json(
+            send,
+            503,
+            {"error": "Service Unavailable", "hint": "Server has no REALITY_LENS_BEARER_TOKEN; /mcp stays closed"},
+            origin=origin,
+        )
+        return
+
+    auth_header = headers_dict.get("authorization", "")
+    provided = auth_header[7:].strip() if auth_header.lower().startswith("bearer ") else ""
+    if not provided or not hmac.compare_digest(provided.encode("utf-8"), expected_token.encode("utf-8")):
+        await _send_json(
+            send,
+            401,
+            {"error": "Unauthorized", "hint": "Pass Authorization: Bearer <REALITY_LENS_BEARER_TOKEN>"},
+            extra_headers=[(b"www-authenticate", b'Bearer realm="reality_lens_mcp"')],
+            origin=origin,
+        )
+        return
 
     if path == "/mcp":
         routes = getattr(getattr(_inner_app, "router", None), "routes", [])
@@ -205,11 +298,15 @@ async def app(scope: dict[str, Any], receive: Callable, send: Callable) -> None:
 if __name__ == "__main__":
     import uvicorn
 
+    _errors = startup_config_errors()
+    if _errors:
+        sys.exit("reality_lens_http_app: " + " ".join(_errors))
+
     port = int(os.environ.get("PORT", "8000"))
     uvicorn.run(
         "reality_lens_http_app:app",
         host="0.0.0.0",
         port=port,
         proxy_headers=True,
-        forwarded_allow_ips="*",
+        forwarded_allow_ips=os.environ.get("REALITY_LENS_FORWARDED_ALLOW_IPS", "127.0.0.1"),
     )
