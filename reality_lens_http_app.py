@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Reality Lens v3.0.0 — Remote Streamable HTTP ASGI Entrypoint
+Reality Lens v3.0.1 — Remote Streamable HTTP ASGI Entrypoint
 ============================================================
 Exposes all 11 Reality Lens MCP tools over MCP Streamable HTTP at `/mcp`
 with a `<2s` `/health` probe.
@@ -9,20 +9,22 @@ Security posture (fail closed):
 - `REALITY_LENS_BEARER_TOKEN` is required. Without it the server refuses to start
   (ASGI lifespan startup fails) and every non-health route answers 503.
 - CORS is off unless `REALITY_LENS_CORS_ORIGINS` lists exact origins (comma separated).
-  A wildcard `*` is ignored.
-- The Host header must be localhost, `RENDER_EXTERNAL_HOSTNAME`, or a name listed in
+  A wildcard `*` is ignored, and allowlisted CORS headers are applied to `/mcp` responses.
+- The Host header must be localhost, `RENDER_EXTERNAL_HOSTNAME`, or a name/URL listed in
   `REALITY_LENS_ALLOWED_HOSTS` (comma separated). Anything else gets 421.
 - Forwarded headers are trusted only from `REALITY_LENS_FORWARDED_ALLOW_IPS`
   (default 127.0.0.1), never from `*`.
 """
 from __future__ import annotations
 
+import hashlib
 import hmac
 import json
 import os
 import sys
 from pathlib import Path
 from typing import Any, Callable
+from urllib.parse import urlsplit
 
 # Ensure reality_lens_mcp_server is importable from repo root OR standalone skill scripts/
 HERE = Path(__file__).resolve().parent
@@ -51,14 +53,75 @@ def bearer_token() -> str:
     return os.environ.get("REALITY_LENS_BEARER_TOKEN", "").strip()
 
 
+def resolve_port() -> int:
+    """Resolve listening TCP port, falling back to 8000 when PORT is unset or empty."""
+    raw = (os.environ.get("PORT") or "").strip()
+    return int(raw) if raw else 8000
+
+
 def allowed_origins() -> list[str]:
     """Exact origins allowed for CORS. `*` is never honored."""
     return [o.rstrip("/") for o in _env_list("REALITY_LENS_CORS_ORIGINS", "REALITY_LENS_CORS_ORIGIN") if o != "*"]
 
 
+def _valid_port_suffix(port_str: str) -> bool:
+    if not port_str.isdigit():
+        return False
+    port_num = int(port_str)
+    return 1 <= port_num <= 65535
+
+
+def _parse_host_authority(authority: str) -> str:
+    """Extract validated lowercase hostname (without port), or '' if malformed/wildcarded."""
+    host = authority.strip().lower()
+    if not host or "*" in host or "@" in host or any(ch.isspace() for ch in host):
+        return ""
+    if host.startswith("["):
+        end_idx = host.find("]")
+        if end_idx <= 1:
+            return ""
+        addr = host[: end_idx + 1]
+        rest = host[end_idx + 1 :]
+        if rest:
+            if not rest.startswith(":") or not _valid_port_suffix(rest[1:]):
+                return ""
+        return addr
+    if "]" in host:
+        return ""
+    if ":" in host:
+        if host.count(":") != 1:
+            return ""
+        name, port_part = host.rsplit(":", 1)
+        if not name or not _valid_port_suffix(port_part):
+            return ""
+        return name
+    return host
+
+
+def _normalize_host_entry(raw: str) -> str:
+    """Extract lowercase hostname from a configured hostname or URL while rejecting wildcards/malformed values."""
+    val = raw.strip().lower()
+    if not val or "*" in val:
+        return ""
+    if "://" in val:
+        try:
+            authority = (urlsplit(val).netloc or "").strip().lower()
+        except ValueError:
+            return ""
+        if "@" in authority:
+            authority = authority.rsplit("@", 1)[-1]
+    else:
+        authority = val.split("/", 1)[0].strip()
+    return _parse_host_authority(authority)
+
+
 def allowed_hosts() -> list[str]:
     """Host names (no port) allowed in the Host header. `*` is never honored."""
-    configured = [h.lower() for h in _env_list("REALITY_LENS_ALLOWED_HOSTS", "RENDER_EXTERNAL_HOSTNAME") if h != "*"]
+    configured: list[str] = []
+    for item in _env_list("REALITY_LENS_ALLOWED_HOSTS", "RENDER_EXTERNAL_HOSTNAME"):
+        norm = _normalize_host_entry(item)
+        if norm and norm not in configured and norm not in _LOCAL_HOSTS:
+            configured.append(norm)
     return [*_LOCAL_HOSTS, *configured]
 
 
@@ -66,14 +129,16 @@ def host_allowed(host_header: str) -> bool:
     if not host_header:
         # HTTP/1.0 or in-process callers; browsers (the DNS rebinding vector) always send Host.
         return True
-    host = host_header.strip().lower()
-    if host.startswith("["):
-        name = host.split("]", 1)[0] + "]"
-    elif host.count(":") == 1:
-        name = host.rsplit(":", 1)[0]
-    else:
-        name = host
-    return name in allowed_hosts()
+    parsed = _parse_host_authority(host_header)
+    if not parsed:
+        return False
+    return parsed in allowed_hosts()
+
+
+def forwarded_allow_ips() -> str:
+    """Comma-separated proxy IPs/CIDRs trusted for X-Forwarded-* headers. `*` is never honored."""
+    ips = [ip for ip in _env_list("REALITY_LENS_FORWARDED_ALLOW_IPS") if ip != "*" and "*" not in ip]
+    return ",".join(ips) if ips else "127.0.0.1"
 
 
 def startup_config_errors() -> list[str]:
@@ -137,7 +202,7 @@ def _build_inner_mcp_asgi_app() -> Any:
                 result = {
                     "protocolVersion": "2025-11-25",
                     "capabilities": {"tools": {}, "resources": {}},
-                    "serverInfo": {"name": "reality_lens", "version": "3.0.0"},
+                    "serverInfo": {"name": "reality_lens", "version": "3.0.1"},
                 }
             elif method == "tools/list":
                 result = {
@@ -191,6 +256,36 @@ def _cors_headers(origin: str) -> list[tuple[bytes, bytes]]:
     return headers
 
 
+def _wrap_send_with_cors(send: Callable, origin: str) -> Callable:
+    """Attach allowlisted CORS and Vary: Origin headers to inner ASGI HTTP responses."""
+    cors = _cors_headers(origin)
+
+    async def _wrapped(message: dict[str, Any]) -> None:
+        if message.get("type") == "http.response.start":
+            existing: list[tuple[bytes, bytes]] = list(message.get("headers", []))
+            existing_names = {k.decode("latin1").lower() for k, _ in existing}
+            extra: list[tuple[bytes, bytes]] = []
+            for hk, hv in cors:
+                hname = hk.decode("latin1").lower()
+                if hname == "vary" and "vary" in existing_names:
+                    merged: list[tuple[bytes, bytes]] = []
+                    for ek, ev in existing:
+                        if ek.decode("latin1").lower() == "vary":
+                            parts = [p.strip() for p in ev.decode("latin1").split(",") if p.strip()]
+                            if not any(p.lower() == "origin" for p in parts):
+                                parts.append("Origin")
+                            merged.append((ek, ", ".join(parts).encode("latin1")))
+                        else:
+                            merged.append((ek, ev))
+                    existing = merged
+                elif hname not in existing_names:
+                    extra.append((hk, hv))
+            message = {**message, "headers": existing + extra}
+        await send(message)
+
+    return _wrapped
+
+
 async def _send_json(
     send: Callable,
     status: int,
@@ -239,7 +334,12 @@ async def app(scope: dict[str, Any], receive: Callable, send: Callable) -> None:
     origin = headers_dict.get("origin", "")
 
     if path not in _HEALTH_PATHS and not host_allowed(headers_dict.get("host", "")):
-        await _send_json(send, 421, {"error": "Misdirected Request", "hint": "Host is not in REALITY_LENS_ALLOWED_HOSTS"})
+        await _send_json(
+            send,
+            421,
+            {"error": "Misdirected Request", "hint": "Host is not in REALITY_LENS_ALLOWED_HOSTS"},
+            origin=origin,
+        )
         return
 
     if method == "OPTIONS":
@@ -253,7 +353,7 @@ async def app(scope: dict[str, Any], receive: Callable, send: Callable) -> None:
             {
                 "status": "ok",
                 "service": "reality_lens",
-                "version": "3.0.0",
+                "version": "3.0.1",
                 "transport": "streamable-http",
                 "mcp_endpoint": "/mcp",
                 "tools_registered": len(srv.TOOL_CATALOG),
@@ -292,7 +392,13 @@ async def app(scope: dict[str, Any], receive: Callable, send: Callable) -> None:
         if any(type(r).__name__ == "Mount" and getattr(r, "path", "") == "/mcp" for r in routes):
             scope = {**scope, "path": "/mcp/", "raw_path": b"/mcp/"}
 
-    await _inner_app(scope, receive, send)
+    client_host = (scope.get("client") or ("unknown", 0))[0]
+    caller_digest = hashlib.sha256(f"{provided}:{client_host}".encode("utf-8")).hexdigest()[:16]
+    caller_tok = srv.CURRENT_CALLER_ID.set(f"http:{caller_digest}")
+    try:
+        await _inner_app(scope, receive, _wrap_send_with_cors(send, origin))
+    finally:
+        srv.CURRENT_CALLER_ID.reset(caller_tok)
 
 
 if __name__ == "__main__":
@@ -302,11 +408,11 @@ if __name__ == "__main__":
     if _errors:
         sys.exit("reality_lens_http_app: " + " ".join(_errors))
 
-    port = int(os.environ.get("PORT", "8000"))
+    port = resolve_port()
     uvicorn.run(
-        "reality_lens_http_app:app",
+        app,
         host="0.0.0.0",
         port=port,
         proxy_headers=True,
-        forwarded_allow_ips=os.environ.get("REALITY_LENS_FORWARDED_ALLOW_IPS", "127.0.0.1"),
+        forwarded_allow_ips=forwarded_allow_ips(),
     )

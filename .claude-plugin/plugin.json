@@ -1,11 +1,13 @@
 {
   "name": "navigating-ai-reality-plugin",
-  "version": "3.0.0",
-  "description": "Reality Lens v3.0.0 (39-Notebook Full-Spectrum Citizen Edition): AI Propulsion, Extended Mind, Anti-Sycophancy, Wallet Countersign, Career/Layoff Shield, AI Bank Run & Scam Radar, Brain Fry & Robot-Proof Family Guard, and Ambition/Gauntlet Loop Builder.",
+  "version": "3.0.1",
+  "description": "Reality Lens v3.0.1 (39-Notebook Full-Spectrum Citizen Edition): AI Propulsion, Extended Mind, Anti-Sycophancy, Wallet Countersign, Career/Layoff Shield, AI Bank Run & Scam Radar, Brain Fry & Robot-Proof Family Guard, and Ambition/Gauntlet Loop Builder.",
   "author": "Kyle Rosebrook",
   "license": "MIT",
   "repository": "https://github.com/Krosebrook/navigating-ai-reality-plugin",
-  "mcpServers": ["reality_lens"],
+  "mcpServers": [
+    "reality_lens"
+  ],
   "commands": [
     "commands/augment-me.md",
     "commands/explain-deep.md",
