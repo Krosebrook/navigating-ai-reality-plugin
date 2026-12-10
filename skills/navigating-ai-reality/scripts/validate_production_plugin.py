@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-12-Gate Production Plugin, AgentSkill & Streamable HTTP Validator (v3.0.0 — 11 Tools / 39 Notebooks)
+12-Gate Production Plugin, AgentSkill & Streamable HTTP Validator (v3.0.1 — 11 Tools / 39 Notebooks)
 """
 import sys
 
@@ -163,7 +163,7 @@ async def _verify_http_asgi_gate() -> None:
             "params": {
                 "protocolVersion": "2024-11-05",
                 "capabilities": {},
-                "clientInfo": {"name": "gate11-validator", "version": "3.0.0"},
+                "clientInfo": {"name": "gate11-validator", "version": "3.0.1"},
             },
         }).encode("utf-8")
         st_auth, hdrs_auth, body_auth = await _send_asgi_http(
@@ -226,8 +226,11 @@ def run_all_gates() -> int:
             passed.append(f"Gate 1: Gerund skill name '{SKILL_DIR.name}' matches folder name verbatim")
         else:
             failed.append("Gate 1 failed")
-        if "  version: 3.0.0" in fm_block:
-            passed.append("Gate 2: Frontmatter has zero XML tags and nests version: 3.0.0 under metadata:")
+        plugin_ver_ok = (not is_plugin_repo) or (
+            json.loads((PLUGIN_ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8")).get("version") == "3.0.1"
+        )
+        if "  version: 3.0.1" in fm_block and "<" not in fm_block and ">" not in fm_block and plugin_ver_ok:
+            passed.append("Gate 2: Frontmatter has zero XML tags and nests version: 3.0.1 under metadata:")
         else:
             failed.append("Gate 2 failed")
         if len(lines) <= 500:
