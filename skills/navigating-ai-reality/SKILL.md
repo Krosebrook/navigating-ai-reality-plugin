@@ -4,7 +4,7 @@ description: Guides everyday non-technical citizens and power users across the A
 license: MIT
 metadata:
   author: Kyle Rosebrook
-  version: 3.0.0
+  version: 3.0.1
 ---
 # Navigating AI Reality (Reality Lens v3.0.0: 39-Notebook Citizen Edition)
 

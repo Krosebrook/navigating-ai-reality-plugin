@@ -50,18 +50,18 @@ cd navigating-ai-reality-plugin
 
 ---
 
-## 3. All 8 Citizen Slash Commands & 11 Stateless MCP Tools (`v3.0.0`)
+## 3. All 8 Citizen Slash Commands & 11 Stateless MCP Tools (`v3.0.1`)
 
 | Slash Command | MCP Tool | Purpose |
 | :--- | :--- | :--- |
 | `/reality-check` | `reality_lens_propel_goal` / `reality_lens_break_sycophancy` | Jagged Frontier (+40% vs -19pp), RLVR verification loop, and 3-agreement sycophancy guard |
 | `/augment-me` | `reality_lens_ambition_and_gauntlet_builder` / `reality_lens_build_scaffold` | Felix Rieseberg's 4 Ambition axes, 3-line Generator-Critic-Verifier Gauntlet Loop, and Extended Mind Resume Card |
-| `/safety-scan` | `reality_lens_audit_safety` | Blocks un-airgapped Email/Inbox + Payment/Wallet workflows (`Exit Code 2`) and 15,000x Swarm exposure |
+| `/safety-scan` | `reality_lens_audit_safety` | Flags un-airgapped Email/Inbox + Payment/Wallet workflows (single-payload `Exit Code 2` hook + caller-supplied Countersign approval flag, unverified in-hook; enforce out-of-band approval and runtime capability isolation separately), fintech custody traps, and 1,200-agent Swarm exposure |
 | `/explain-deep` | `reality_lens_puncture_ioed` | 4-step IOED+ Puncture Protocol (Rozenblit & Keil 2002; Vitriol & Marsh 2018) |
 | `/horizon-radar` | `reality_lens_horizon_radar` | 2026-2030 AGI timelines, FLI Safety Grades (best `C+`), METR ~7-month doubling, and MIT's 12 Paths |
 | `/career-shield` | `reality_lens_career_and_layoff_shield` | Wharton AI Layoff Trap defense (Tsoukalas 2026) and 85% labor-to-compute compression playbook |
 | `/scam-radar` | `reality_lens_scam_and_bank_run_radar` | SEC Form 8-K vs 10-K Grammar of the Scam detector and AI Bank Run liquidity air-gap |
-| `/brain-fry-guard` | `reality_lens_brain_fry_and_family_guard` | BCG 14% Brain Fry cap (3.5h/day, <=3 agents), 81-pattern Workslop linter, and child Socratic guardrails |
+| `/brain-fry-guard` | `reality_lens_brain_fry_and_family_guard` | BCG/HBR AI Brain Fry guard (`>= 4.0h/day` high-risk threshold, +39% major error rate), workslop phrase check, and Vivienne Ming's Nemesis Prompt |
 
 ---
 
@@ -75,4 +75,4 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m pytest -v
 
 ## License
 
-MIT — Copyright (c) 2026 Kyle Rosebrook (`Krosebrook`)
+MIT - Copyright (c) 2026 Kyle Rosebrook (`Krosebrook`)
