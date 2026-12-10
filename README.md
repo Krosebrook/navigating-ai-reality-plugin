@@ -9,12 +9,15 @@ Production-grade **Claude Code Plugin**, **AgentSkill**, and **11-Tool Stateless
 
 ## 1. Connect as a Remote Streamable HTTP MCP Server (Web & IDE Clients)
 
-This repository includes `reality_lens_http_app.py`, a multi-stage non-root `Dockerfile`, and a declarative `render.yaml` Blueprint:
+This repository includes `reality_lens_http_app.py` (fail-closed Bearer auth, explicit CORS allowlist, `Host` allowlist, and proxy IP lockdown), a multi-stage non-root `Dockerfile`, and a declarative `render.yaml` Blueprint:
 
-1. **Deploy on Render**: Open **Render Dashboard -> New -> Blueprint**, select `Krosebrook/navigating-ai-reality-plugin`, and enter a secret value for `REALITY_LENS_BEARER_TOKEN`.
+1. **Deploy on Render**: Open **Render Dashboard -> New -> Blueprint**, select `Krosebrook/navigating-ai-reality-plugin`, and enter a secret value for `REALITY_LENS_BEARER_TOKEN` (`RENDER_EXTERNAL_HOSTNAME` is allowlisted automatically).
 2. **Deploy on Cloud Run (Alternative)**:
    ```bash
-   gcloud run deploy reality-lens-mcp --source . --port 8000 --allow-unauthenticated --set-env-vars REALITY_LENS_BEARER_TOKEN=YOUR_SECRET
+   gcloud run deploy reality-lens-mcp --source . --port 8000 --allow-unauthenticated \
+     --set-env-vars REALITY_LENS_BEARER_TOKEN=YOUR_SECRET
+   gcloud run services update reality-lens-mcp \
+     --update-env-vars REALITY_LENS_ALLOWED_HOSTS="$(gcloud run services describe reality-lens-mcp --format='value(status.url)')"
    ```
 3. **Verify Health Endpoint**:
    ```bash
@@ -62,10 +65,12 @@ cd navigating-ai-reality-plugin
 
 ---
 
-## 4. Run the 10-Gate Deterministic Validator
+## 4. Run the 12-Gate Deterministic Validator & Security Test Suite
 
 ```bash
-python3 skills/navigating-ai-reality/scripts/validate_production_plugin.py
+PYTHONDONTWRITEBYTECODE=1 python3 -B skills/navigating-ai-reality/scripts/validate_production_plugin.py
+pip install -r requirements-dev.txt
+PYTHONDONTWRITEBYTECODE=1 python3 -B -m pytest -v
 ```
 
 ## License
