@@ -37,10 +37,17 @@ zip -r "${ZIP_NAME}" \
   .mcp.json .env.example install.sh requirements.txt LICENSE README.md CHANGELOG.md
 unzip -t "${ZIP_NAME}"
 
-CREATED_DRAFT=0
-if ! gh release view "${TAG}" --repo "${REPO}" >/dev/null 2>&1; then
+SHOULD_PUBLISH=0
+EXISTING_IS_DRAFT=""
+if EXISTING_IS_DRAFT="$(gh release view "${TAG}" --repo "${REPO}" --json isDraft --jq '.isDraft' 2>/dev/null)"; then
+  if [[ "${EXISTING_IS_DRAFT}" == "true" && "${KEEP_DRAFT:-0}" != "1" ]]; then
+    SHOULD_PUBLISH=1
+  fi
+else
   gh release create "${TAG}" --verify-tag --draft --generate-notes --repo "${REPO}"
-  CREATED_DRAFT=1
+  if [[ "${KEEP_DRAFT:-0}" != "1" ]]; then
+    SHOULD_PUBLISH=1
+  fi
 fi
 
 gh release upload "${TAG}" \
@@ -52,6 +59,6 @@ gh release upload "${TAG}" \
   --repo "${REPO}" \
   --clobber
 
-if [[ "${CREATED_DRAFT}" -eq 1 ]]; then
+if [[ "${SHOULD_PUBLISH}" -eq 1 ]]; then
   gh release edit "${TAG}" --draft=false --repo "${REPO}"
 fi
