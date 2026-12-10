@@ -56,7 +56,7 @@ cd navigating-ai-reality-plugin
 | :--- | :--- | :--- |
 | `/reality-check` | `reality_lens_propel_goal` / `reality_lens_break_sycophancy` | Jagged Frontier (+40% vs -19pp), RLVR verification loop, and 3-agreement sycophancy guard |
 | `/augment-me` | `reality_lens_ambition_and_gauntlet_builder` / `reality_lens_build_scaffold` | Felix Rieseberg's 4 Ambition axes, 3-line Generator-Critic-Verifier Gauntlet Loop, and Extended Mind Resume Card |
-| `/safety-scan` | `reality_lens_audit_safety` | Flags un-airgapped Email/Inbox + Payment/Wallet workflows (single-payload `Exit Code 2` hook + physical Countersign gate), fintech custody traps, and 1,200-agent Swarm exposure |
+| `/safety-scan` | `reality_lens_audit_safety` | Flags un-airgapped Email/Inbox + Payment/Wallet workflows (single-payload `Exit Code 2` hook + caller-supplied Countersign approval flag, unverified in-hook; enforce out-of-band approval and runtime capability isolation separately), fintech custody traps, and 1,200-agent Swarm exposure |
 | `/explain-deep` | `reality_lens_puncture_ioed` | 4-step IOED+ Puncture Protocol (Rozenblit & Keil 2002; Vitriol & Marsh 2018) |
 | `/horizon-radar` | `reality_lens_horizon_radar` | 2026-2030 AGI timelines, FLI Safety Grades (best `C+`), METR ~7-month doubling, and MIT's 12 Paths |
 | `/career-shield` | `reality_lens_career_and_layoff_shield` | Wharton AI Layoff Trap defense (Tsoukalas 2026) and 85% labor-to-compute compression playbook |

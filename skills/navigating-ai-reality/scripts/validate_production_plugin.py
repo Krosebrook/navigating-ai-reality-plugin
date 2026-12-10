@@ -226,13 +226,21 @@ def run_all_gates() -> int:
             passed.append(f"Gate 1: Gerund skill name '{SKILL_DIR.name}' matches folder name verbatim")
         else:
             failed.append("Gate 1 failed")
-        plugin_ver_ok = (not is_plugin_repo) or (
-            json.loads((PLUGIN_ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8")).get("version") == "3.0.1"
+        ver_match = re.search(
+            r"(?m)^metadata:\s*\n(?:  [^\n]+\n)*?  version:\s*([0-9]+\.[0-9]+\.[0-9]+)\s*$",
+            fm_block,
         )
-        if "  version: 3.0.1" in fm_block and "<" not in fm_block and ">" not in fm_block and plugin_ver_ok:
-            passed.append("Gate 2: Frontmatter has zero XML tags and nests version: 3.0.1 under metadata:")
+        skill_ver = ver_match.group(1) if ver_match else ""
+        plugin_ver = (
+            json.loads((PLUGIN_ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8")).get("version", "")
+            if is_plugin_repo
+            else skill_ver
+        )
+        has_xml_tag = bool(re.search(r"</?[A-Za-z]", fm_block))
+        if skill_ver and not has_xml_tag and skill_ver == plugin_ver:
+            passed.append(f"Gate 2: Frontmatter has zero XML tags and nests version: {skill_ver} under metadata:")
         else:
-            failed.append("Gate 2 failed")
+            failed.append(f"Gate 2 failed: skill_ver={skill_ver!r}, plugin_ver={plugin_ver!r}, has_xml_tag={has_xml_tag}")
         if len(lines) <= 500:
             passed.append(f"Gate 3: SKILL.md is {len(lines)} lines (<= 500 ceiling)")
         else:
