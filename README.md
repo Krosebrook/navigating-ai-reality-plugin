@@ -42,6 +42,15 @@ This repository includes `reality_lens_http_app.py` (fail-closed Bearer auth, ex
 
 ## 2. Local Claude Code Plugin Installation (`stdio`)
 
+Install from this repo's own marketplace (Claude Code 2.1.275 or later):
+
+```
+/plugin marketplace add Krosebrook/navigating-ai-reality-plugin
+/plugin install navigating-ai-reality-plugin@navigating-ai-reality
+```
+
+Or clone and run the installer:
+
 ```bash
 git clone https://github.com/Krosebrook/navigating-ai-reality-plugin.git
 cd navigating-ai-reality-plugin
@@ -56,12 +65,35 @@ cd navigating-ai-reality-plugin
 | :--- | :--- | :--- |
 | `/reality-check` | `reality_lens_propel_goal` / `reality_lens_break_sycophancy` | Jagged Frontier (+40% vs -19pp), RLVR verification loop, and 3-agreement sycophancy guard |
 | `/augment-me` | `reality_lens_ambition_and_gauntlet_builder` / `reality_lens_build_scaffold` | Felix Rieseberg's 4 Ambition axes, 3-line Generator-Critic-Verifier Gauntlet Loop, and Extended Mind Resume Card |
-| `/safety-scan` | `reality_lens_audit_safety` | Flags un-airgapped Email/Inbox + Payment/Wallet workflows (single-payload `Exit Code 2` hook + caller-supplied Countersign approval flag, unverified in-hook; enforce out-of-band approval and runtime capability isolation separately), fintech custody traps, and 1,200-agent Swarm exposure |
+| `/safety-scan` | `reality_lens_audit_safety` | Flags un-airgapped Email/Inbox + Payment/Wallet workflows, fintech custody traps, and 1,200-agent Swarm exposure. The plugin's money guard hook (below) makes Claude Code ask you before any tool call that looks like it moves money |
 | `/explain-deep` | `reality_lens_puncture_ioed` | 4-step IOED+ Puncture Protocol (Rozenblit & Keil 2002; Vitriol & Marsh 2018) |
 | `/horizon-radar` | `reality_lens_horizon_radar` | 2026-2030 AGI timelines, FLI Safety Grades (best `C+`), METR ~7-month doubling, and MIT's 12 Paths |
 | `/career-shield` | `reality_lens_career_and_layoff_shield` | Wharton AI Layoff Trap defense (Tsoukalas 2026) and 85% labor-to-compute compression playbook |
 | `/scam-radar` | `reality_lens_scam_and_bank_run_radar` | SEC Form 8-K vs 10-K Grammar of the Scam detector and AI Bank Run liquidity air-gap |
 | `/brain-fry-guard` | `reality_lens_brain_fry_and_family_guard` | BCG/HBR AI Brain Fry guard (`>= 4.0h/day` high-risk threshold, +39% major error rate), workslop phrase check, and Vivienne Ming's Nemesis Prompt |
+
+---
+
+## 3a. Safety, Self-Check, Agents and Voices
+
+These parts load automatically when the plugin is installed in Claude Code (terminal, Desktop Code tab).
+
+**Money guard (hook).** Before any tool call that looks like it moves money (payment, transfer, wallet, checkout, invoice, refund, a write to a payment service, a workflow or browser action whose details mention payment, or a shell command that reaches a payment API), Claude Code stops and asks you. Only you can approve it: a flag the model writes into the call, or an environment variable, is ignored. If the hook cannot read a call, or Python is missing, it asks rather than letting it through. It judges one call at a time and a shell command can always hide what it does, so treat it as a second check, not a vault: keep payment keys out of an agent's reach too. Code: `hooks/money_guard.py`.
+
+**`/navigating-ai-reality-plugin:doctor` (self-check and repair).** Checks Python, the manifests and files, the server packages, and that the MCP server answers with all 11 tools. If the packages are missing it offers, after you say yes, to build a private Python environment inside the plugin's own data folder and install them there. It changes nothing else. A quiet version runs at session start and speaks up only when something is broken. The MCP server now starts through `scripts/launch_mcp.py`, which uses that private environment when present and stops with a clear message, instead of serving no tools, when packages are missing.
+
+**Agents.** Invoke with `@agent-navigating-ai-reality-plugin:<name>` or let Claude pick them:
+
+| Agent | What it does |
+| :--- | :--- |
+| `claim-checker` | Checks one headline or statistic against its primary source; answers true, misleading or unsupported, with source and date |
+| `scam-screener` | Reads a pasted message or offer, quotes the scam patterns it finds, looks the company up, gives a plain verdict. Never contacts anyone |
+| `devils-advocate` | Independent critic that sees only the plan it is handed and makes the strongest honest case against it |
+| `content-verifier` | Maintainer tool: re-checks the claims in `references/` against primary sources and returns a dated corrections report for review. Never edits the files |
+
+**Voices (output styles).** Pick one with `/output-style`: *Cranky old man* (blunt, skeptical, allergic to hype), *Kitchen-table explainer* (patient and simple, for people new to AI), *Auditor* (terse, every claim tagged sourced or generated). Voices change attitude and wording only; facts, sources and safety warnings stay the same.
+
+**Releases need a person.** `scripts/attach_github_release_v3.sh` and the tag workflow only create or update a *draft* release. Publishing happens when a person reviews the draft and presses Publish in GitHub, or reruns the script with `PUBLISH=1`, which also refuses to publish a draft holding unexpected files.
 
 ---
 

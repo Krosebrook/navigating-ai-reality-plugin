@@ -4,7 +4,7 @@
       "command": "python3",
       "args": [
         "-B",
-        "${CLAUDE_PLUGIN_ROOT}/skills/navigating-ai-reality/scripts/reality_lens_mcp_server.py"
+        "${CLAUDE_PLUGIN_ROOT}/scripts/launch_mcp.py"
       ],
       "env": {
         "PYTHONDONTWRITEBYTECODE": "1",

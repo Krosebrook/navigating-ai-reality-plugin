@@ -76,7 +76,11 @@ class FastMCP:
         if self._sdk is not None and hasattr(self._sdk, "run"):
             self._sdk.run()
         else:
-            print(f"[{self.name}] Production MCP Server v3.0.1 running ({len(self._tools)} tools registered).")
+            sys.stderr.write(
+                f"[{self.name}] Cannot start: neither the 'mcp' nor the 'fastmcp' package is installed, "
+                "so no tools would be served. Run /navigating-ai-reality-plugin:doctor to repair.\n"
+            )
+            sys.exit(1)
 
 mcp = FastMCP("reality_lens")
 APPROVED_NAMESPACES = {"reality"}

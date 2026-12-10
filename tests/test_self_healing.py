@@ -1,0 +1,69 @@
+"""Self-healing: the launcher fails loudly and the doctor stays in its lane."""
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+LAUNCHER = ROOT / "scripts" / "launch_mcp.py"
+DOCTOR = ROOT / "scripts" / "doctor.py"
+SERVER = ROOT / "skills" / "navigating-ai-reality" / "scripts" / "reality_lens_mcp_server.py"
+
+
+def _python_without_packages(tmp_path):
+    env_dir = tmp_path / "bare"
+    subprocess.run([sys.executable, "-m", "venv", "--without-pip", str(env_dir)], check=True)
+    py = env_dir / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    return str(py)
+
+
+def test_launcher_without_packages_exits_with_an_error_instead_of_serving_nothing(tmp_path):
+    bare = _python_without_packages(tmp_path)
+    env = {k: v for k, v in os.environ.items() if k != "CLAUDE_PLUGIN_DATA"}
+    proc = subprocess.run([bare, "-I", str(LAUNCHER)], capture_output=True, text=True, env=env, timeout=60)
+    assert proc.returncode == 1
+    assert "doctor" in proc.stderr
+
+
+def test_server_without_an_mcp_backend_exits_nonzero(tmp_path):
+    code = (
+        "import sys, types, runpy\n"
+        "sys.modules['mcp'] = None\n"
+        "sys.modules['mcp.server'] = None\n"
+        "sys.modules['mcp.server.fastmcp'] = None\n"
+        "sys.modules['fastmcp'] = None\n"
+        f"runpy.run_path({str(SERVER)!r}, run_name='__main__')\n"
+    )
+    proc = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True, timeout=60)
+    assert proc.returncode == 1
+    assert "Cannot start" in proc.stderr
+
+
+def test_doctor_quiet_prints_nothing_when_healthy():
+    proc = subprocess.run([sys.executable, "-B", str(DOCTOR), "--quiet"], capture_output=True, text=True, timeout=60)
+    assert proc.returncode == 0
+    assert proc.stdout.strip() == ""
+
+
+def test_doctor_full_check_reaches_the_server_and_counts_eleven_tools():
+    proc = subprocess.run([sys.executable, "-B", str(DOCTOR)], capture_output=True, text=True, timeout=120)
+    assert "lists all 11 tools" in proc.stdout, proc.stdout
+    assert proc.returncode == 0
+
+
+def test_doctor_refuses_to_repair_outside_the_plugin_data_folder(tmp_path):
+    proc = subprocess.run([sys.executable, "-B", str(DOCTOR), "--fix", "--data-dir", str(tmp_path)],
+                          capture_output=True, text=True, timeout=60)
+    assert proc.returncode == 2
+    assert "Refusing" in proc.stdout
+    assert not (tmp_path / "venv").exists()
+
+
+def test_doctor_refuses_the_shared_data_folder_and_other_plugins_folders(tmp_path):
+    for target in (tmp_path / ".claude" / "plugins" / "data",
+                   tmp_path / ".claude" / "plugins" / "data" / "someone-elses-plugin",
+                   tmp_path / ".claude" / "plugins" / "data" / "navigating-ai-reality-plugin-x" / ".." / "other"):
+        proc = subprocess.run([sys.executable, "-B", str(DOCTOR), "--fix", "--data-dir", str(target)],
+                              capture_output=True, text=True, timeout=60)
+        assert proc.returncode == 2, target
+        assert not (target / "venv").exists()

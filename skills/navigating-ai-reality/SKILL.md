@@ -50,7 +50,7 @@ Place verified reference files (`references/*.md`) and user artifacts at the sta
 
 - **Stateless 11-Tool MCP Server (`stdio`, thread-safe per-worker rate limiter):** Execute `scripts/reality_lens_mcp_server.py`
 - **Remote Streamable HTTP ASGI Server (`/mcp` + `/health`, fail-closed `REALITY_LENS_BEARER_TOKEN`):** Execute `scripts/reality_lens_http_app.py`
-- **PreToolUse Single-Payload Guard Hook (`Exit Code 2`):** Execute `scripts/pre_tool_use_countersign.py`
+- **Money Guard (plugin `PreToolUse` hook):** installed with the plugin as `hooks/money_guard.py`; it makes Claude Code ask the person before any money-moving tool call. `scripts/pre_tool_use_countersign.py` is a deprecated alias that runs it
 - **Standalone Citizen CLI (`7` subcommands):** Execute `scripts/cli_reality_check.py`
 - **12-Gate Production Validator:** Execute `PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/validate_production_plugin.py`
 - **Citizen Runtime Config:** Read `assets/config.md`
@@ -59,7 +59,7 @@ Place verified reference files (`references/*.md`) and user artifacts at the sta
 ## Gotchas and Ship Checklist
 
 - **Fail-Closed Remote HTTP Auth & Allowlists:** `scripts/reality_lens_http_app.py` refuses lifespan startup (and answers `503` on `/mcp`) without `REALITY_LENS_BEARER_TOKEN`, rejects unlisted `Host` headers with `421` (`REALITY_LENS_ALLOWED_HOSTS` / `RENDER_EXTERNAL_HOSTNAME`), ignores `*` in `REALITY_LENS_CORS_ORIGINS` and `REALITY_LENS_FORWARDED_ALLOW_IPS`, and binds per-worker caller rate limits (`REALITY_LENS_RATE_LIMIT_RPM`) via authenticated caller identity.
-- **Un-Airgapped Inbox + Wallet Drain:** Never let an agent hold simultaneous email/2FA read access and payment/wallet signing without verified out-of-band physical countersign. `scripts/pre_tool_use_countersign.py` blocks (`Exit Code 2`) forbidden patterns and single-call payloads that declare both email and wallet access without `COUNTERSIGN_APPROVED=true` or `user_physical_countersign_approved`, but it does not track cross-call email state or verify caller-supplied booleans, so enforce runtime capability isolation separately.
+- **Un-Airgapped Inbox + Wallet Drain:** Never let an agent hold simultaneous email/2FA read access and payment/wallet signing without the person approving each payment. The plugin's money guard asks the person before any tool call that looks like it moves money and ignores approval flags or environment variables the model sets. It judges one call at a time and cannot see everything a shell command does, so keep payment credentials out of agent reach as well.
 - **BCG Multi-Agent Brain Fry Ceiling:** Intensive AI oversight increases mental effort (+14%), fatigue (+12%), overload (+19%), and major decision errors (+39%); `reality_lens_brain_fry_and_family_guard` flags `HIGH BRAIN FRY RISK` at `hours_supervising_agents_per_day >= 4.0` (takes daily hours only, while `assets/config.md` sets `interruption_frequency` and `safety_gates`; operators should also cap concurrent threads manually).
 - **Bytecode Hygiene During Validation:** Always run `PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/validate_production_plugin.py` so `__pycache__` artifacts never pollute the skill folder.
 
