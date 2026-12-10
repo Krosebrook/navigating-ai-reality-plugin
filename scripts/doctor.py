@@ -102,33 +102,27 @@ def check_runtime(r: Report, data_dir: str | None) -> str | None:
     return python
 
 
-def _rpc(proc: subprocess.Popen, msg: dict) -> None:
-    proc.stdin.write(json.dumps(msg) + "\n")
-    proc.stdin.flush()
-
-
 def check_server(r: Report, python: str) -> None:
     server = SKILL_DIR / "scripts" / "reality_lens_mcp_server.py"
+    messages = [
+        {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+            "protocolVersion": "2025-06-18", "capabilities": {},
+            "clientInfo": {"name": "reality-lens-doctor", "version": "1"}}},
+        {"jsonrpc": "2.0", "method": "notifications/initialized"},
+        {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+    ]
+    payload = "".join(json.dumps(m) + "\n" for m in messages)
     try:
-        proc = subprocess.Popen(
-            [python, "-B", str(server)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE, text=True,
+        proc = subprocess.run(
+            [python, "-B", str(server)], input=payload, capture_output=True, text=True, timeout=20,
         )
+    except subprocess.TimeoutExpired:
+        r.bad("The MCP server did not answer within 20 seconds.")
+        return
     except OSError as exc:
         r.bad(f"Could not start the MCP server ({exc}).")
         return
-    try:
-        _rpc(proc, {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
-            "protocolVersion": "2025-06-18", "capabilities": {},
-            "clientInfo": {"name": "reality-lens-doctor", "version": "1"}}})
-        _rpc(proc, {"jsonrpc": "2.0", "method": "notifications/initialized"})
-        _rpc(proc, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
-        proc.stdin.close()
-        out, err = proc.communicate(timeout=20)
-    except subprocess.TimeoutExpired:
-        proc.kill()
-        r.bad("The MCP server did not answer within 20 seconds.")
-        return
+    out, err = proc.stdout, proc.stderr
     tools = None
     for line in out.splitlines():
         try:
