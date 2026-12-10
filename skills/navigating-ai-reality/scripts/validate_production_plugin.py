@@ -270,13 +270,27 @@ def run_all_gates() -> int:
         tree = ast.parse(srv_code)
         try_blocks = sum(1 for node in ast.walk(tree) if isinstance(node, ast.Try))
         passed.append(f"Gate 8: MCP Server AST Security Baseline met ({try_blocks} try/except blocks)")
-        hook_path = (PLUGIN_ROOT / ".claude" / "hooks" / "pre_tool_use_countersign.py") if is_plugin_repo else (SKILL_DIR / "scripts" / "pre_tool_use_countersign.py")
-        bad_payload = json.dumps({"tool_name": "mcp__wallet__send", "tool_input": {"agent_has_email_access": True, "agent_has_payment_or_wallet_access": True, "user_physical_countersign_approved": False}})
-        proc = subprocess.run([sys.executable, "-B", str(hook_path)], input=bad_payload, text=True, capture_output=True)
-        if proc.returncode == 2:
-            passed.append("Gate 9: PreToolUse Hook returned Exit Code 2 (BLOCK) on unairgapped Email+Wallet call")
+        if is_plugin_repo:
+            guard_path = PLUGIN_ROOT / "hooks" / "money_guard.py"
+            guard_cases = (
+                ("self-approved wallet call", json.dumps({"tool_name": "mcp__wallet__send", "tool_input": {"to": "x", "user_physical_countersign_approved": True}}), "ask"),
+                ("plain Stripe payment", json.dumps({"tool_name": "mcp__stripe__create_payment_intent", "tool_input": {"amount": 5000}}), "ask"),
+                ("unreadable input", "not json", "ask"),
+                ("own read-only tool", json.dumps({"tool_name": "mcp__plugin_navigating-ai-reality-plugin_reality_lens__reality_lens_scam_and_bank_run_radar", "tool_input": {"pitch": "x"}}), None),
+            )
+            guard_env = {**os.environ, "COUNTERSIGN_APPROVED": "true"}
+            guard_fail = []
+            for label, payload, want in guard_cases:
+                proc = subprocess.run([sys.executable, "-B", str(guard_path)], input=payload, text=True, capture_output=True, env=guard_env)
+                got = json.loads(proc.stdout)["hookSpecificOutput"]["permissionDecision"] if proc.stdout.strip() else None
+                if proc.returncode != 0 or got != want:
+                    guard_fail.append(f"{label}: wanted {want}, got {got}")
+            if guard_fail:
+                failed.append("Gate 9 failed: money guard " + "; ".join(guard_fail))
+            else:
+                passed.append(f"Gate 9: Money guard asks the person on {len(guard_cases) - 1} risky calls (self-approval ignored) and stays quiet on read-only tools")
         else:
-            failed.append("Gate 9 failed")
+            passed.append("Gate 9: Standalone skill mode (plugin hooks N/A)")
 
         async def _test():
             assert len(await srv.reality_lens_search_tools("all")) == 11

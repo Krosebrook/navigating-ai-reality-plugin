@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   validate-and-package:
@@ -26,13 +26,21 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r requirements.txt -r requirements-dev.txt
 
-      - name: Run 12-Gate Production Plugin Validator (v3.0.0 - 11 MCP Tools / 39 Notebooks / HTTP ASGI / Parity)
+      - name: Run 12-gate production plugin validator
         run: |
           python3 skills/navigating-ai-reality/scripts/validate_production_plugin.py
 
-      - name: Package & Verify Production Plugin ZIP Archive
+      - name: Run tests, including the plain-English attack cases
+        run: |
+          python -m pytest -q
+
+      - name: Run the plugin doctor
+        run: |
+          python3 scripts/doctor.py
+
+      - name: Package & verify production plugin ZIP archive
         run: |
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             ARCHIVE_TAG="${GITHUB_REF_NAME}"
@@ -41,24 +49,53 @@ jobs:
           fi
           ZIP_NAME="navigating-ai-reality-plugin-${ARCHIVE_TAG}.zip"
           zip -r "${ZIP_NAME}" \
-            .claude-plugin .claude commands skills companion-deliverables \
+            .claude-plugin .claude commands skills agents hooks output-styles companion-deliverables \
             reality_lens_http_app.py Dockerfile .dockerignore render.yaml scripts \
             .mcp.json .env.example install.sh requirements.txt LICENSE README.md
           unzip -t "${ZIP_NAME}"
           echo "ZIP_NAME=${ZIP_NAME}" >> "${GITHUB_ENV}"
 
-      - name: Upload Binary ZIP & Companion Deliverables to Tagged GitHub Release
+      - name: Keep the ZIP for the release job
         if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@v5
+        with:
+          name: plugin-zip
+          path: ${{ env.ZIP_NAME }}
+
+  draft-release:
+    # Human release gate: tags only ever produce a DRAFT release.
+    # A person reviews the draft and presses Publish in GitHub.
+    needs: validate-and-package
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Fetch the validated ZIP
+        uses: actions/download-artifact@v5
+        with:
+          name: plugin-zip
+
+      - name: Create or update the draft release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release view "${GITHUB_REF_NAME}" --repo "${{ github.repository }}" >/dev/null 2>&1 || \
-            gh release create "${GITHUB_REF_NAME}" --generate-notes --repo "${{ github.repository }}"
+          IS_DRAFT="$(gh release view "${GITHUB_REF_NAME}" --repo "${{ github.repository }}" --json isDraft --jq '.isDraft' 2>/dev/null || true)"
+          if [[ -z "${IS_DRAFT}" ]]; then
+            gh release create "${GITHUB_REF_NAME}" --draft --generate-notes --repo "${{ github.repository }}"
+          elif [[ "${IS_DRAFT}" != "true" ]]; then
+            echo "Release ${GITHUB_REF_NAME} is already public; not replacing its files." >&2
+            exit 1
+          fi
           gh release upload "${GITHUB_REF_NAME}" \
-            "${ZIP_NAME}" \
+            "navigating-ai-reality-plugin-${GITHUB_REF_NAME}.zip" \
             companion-deliverables/claude_reality_lens_plugin.html \
             companion-deliverables/reality_lens_citizen_field_guide.md \
             companion-deliverables/reality_lens_companion_workbook.csv \
             companion-deliverables/reality_lens_prompt_and_template_pack.md \
             --repo "${{ github.repository }}" \
             --clobber
+          echo "Draft release ${GITHUB_REF_NAME} is ready for review. Nothing was published."

@@ -1,0 +1,29 @@
+{
+  "description": "Reality Lens safety hooks: a person approves any tool call that looks like it moves money, and a quiet health check runs at session start.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "mcp__.*|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/money_guard.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/doctor.py\" --quiet",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}
