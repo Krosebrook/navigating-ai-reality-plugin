@@ -34,8 +34,7 @@ data.setdefault("mcpServers", {})["reality_lens"] = {
         "PYTHONDONTWRITEBYTECODE": "1",
         "REALITY_LENS_MODE": "non_tech_citizen",
         "COUNTERSIGN_STRICT": "true",
-        "REALITY_LENS_RATE_LIMIT_RPM": "30",
-        "MAX_CALLS_PER_MINUTE": "30"
+        "REALITY_LENS_RATE_LIMIT_RPM": "30"
     }
 }
 cfg.write_text(json.dumps(data, indent=2) + "\n")

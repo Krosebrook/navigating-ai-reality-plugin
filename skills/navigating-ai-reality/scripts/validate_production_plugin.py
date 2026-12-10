@@ -111,9 +111,9 @@ async def _verify_http_asgi_gate() -> None:
         # 2. Wildcard CORS, Host, and Forwarded-IP rejection + Cloud Run URL normalization
         os.environ["REALITY_LENS_CORS_ORIGINS"] = "*"
         assert http_entry.allowed_origins() == []
-        os.environ["REALITY_LENS_ALLOWED_HOSTS"] = "https://reality-lens-mcp-abc-uc.a.run.app/, *.run.app, *"
+        os.environ["REALITY_LENS_ALLOWED_HOSTS"] = "https://[::1, https://reality-lens-mcp-abc-uc.a.run.app/, *.run.app, *"
         assert http_entry.host_allowed("reality-lens-mcp-abc-uc.a.run.app")
-        assert not http_entry.host_allowed("evil.run.app")
+        assert not http_entry.host_allowed("evil.run.app") and not http_entry.host_allowed("[::1]evil.example")
         os.environ["REALITY_LENS_FORWARDED_ALLOW_IPS"] = "10.0.0.1,  10.0.0.2 , *"
         assert http_entry.forwarded_allow_ips() == "10.0.0.1,10.0.0.2"
         os.environ["REALITY_LENS_FORWARDED_ALLOW_IPS"] = "*"

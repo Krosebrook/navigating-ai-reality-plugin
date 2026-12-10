@@ -17,6 +17,7 @@ Security posture (fail closed):
 """
 from __future__ import annotations
 
+import hashlib
 import hmac
 import json
 import os
@@ -52,27 +53,66 @@ def bearer_token() -> str:
     return os.environ.get("REALITY_LENS_BEARER_TOKEN", "").strip()
 
 
+def resolve_port() -> int:
+    """Resolve listening TCP port, falling back to 8000 when PORT is unset or empty."""
+    raw = (os.environ.get("PORT") or "").strip()
+    return int(raw) if raw else 8000
+
+
 def allowed_origins() -> list[str]:
     """Exact origins allowed for CORS. `*` is never honored."""
     return [o.rstrip("/") for o in _env_list("REALITY_LENS_CORS_ORIGINS", "REALITY_LENS_CORS_ORIGIN") if o != "*"]
 
 
+def _valid_port_suffix(port_str: str) -> bool:
+    if not port_str.isdigit():
+        return False
+    port_num = int(port_str)
+    return 1 <= port_num <= 65535
+
+
+def _parse_host_authority(authority: str) -> str:
+    """Extract validated lowercase hostname (without port), or '' if malformed/wildcarded."""
+    host = authority.strip().lower()
+    if not host or "*" in host or "@" in host or any(ch.isspace() for ch in host):
+        return ""
+    if host.startswith("["):
+        end_idx = host.find("]")
+        if end_idx <= 1:
+            return ""
+        addr = host[: end_idx + 1]
+        rest = host[end_idx + 1 :]
+        if rest:
+            if not rest.startswith(":") or not _valid_port_suffix(rest[1:]):
+                return ""
+        return addr
+    if "]" in host:
+        return ""
+    if ":" in host:
+        if host.count(":") != 1:
+            return ""
+        name, port_part = host.rsplit(":", 1)
+        if not name or not _valid_port_suffix(port_part):
+            return ""
+        return name
+    return host
+
+
 def _normalize_host_entry(raw: str) -> str:
-    """Extract lowercase hostname (no scheme/port/path) while rejecting wildcards."""
+    """Extract lowercase hostname from a configured hostname or URL while rejecting wildcards/malformed values."""
     val = raw.strip().lower()
     if not val or "*" in val:
         return ""
     if "://" in val:
-        val = (urlsplit(val).netloc or "").strip().lower()
+        try:
+            authority = (urlsplit(val).netloc or "").strip().lower()
+        except ValueError:
+            return ""
+        if "@" in authority:
+            authority = authority.rsplit("@", 1)[-1]
     else:
-        val = val.split("/", 1)[0].strip()
-    if not val or "*" in val:
-        return ""
-    if val.startswith("["):
-        return val.split("]", 1)[0] + "]" if "]" in val else ""
-    if val.count(":") == 1:
-        return val.rsplit(":", 1)[0]
-    return val
+        authority = val.split("/", 1)[0].strip()
+    return _parse_host_authority(authority)
 
 
 def allowed_hosts() -> list[str]:
@@ -89,16 +129,10 @@ def host_allowed(host_header: str) -> bool:
     if not host_header:
         # HTTP/1.0 or in-process callers; browsers (the DNS rebinding vector) always send Host.
         return True
-    host = host_header.strip().lower()
-    if host.startswith("["):
-        if "]" not in host:
-            return False
-        name = host.split("]", 1)[0] + "]"
-    elif host.count(":") == 1:
-        name = host.rsplit(":", 1)[0]
-    else:
-        name = host
-    return name in allowed_hosts()
+    parsed = _parse_host_authority(host_header)
+    if not parsed:
+        return False
+    return parsed in allowed_hosts()
 
 
 def forwarded_allow_ips() -> str:
@@ -358,7 +392,13 @@ async def app(scope: dict[str, Any], receive: Callable, send: Callable) -> None:
         if any(type(r).__name__ == "Mount" and getattr(r, "path", "") == "/mcp" for r in routes):
             scope = {**scope, "path": "/mcp/", "raw_path": b"/mcp/"}
 
-    await _inner_app(scope, receive, _wrap_send_with_cors(send, origin))
+    client_host = (scope.get("client") or ("unknown", 0))[0]
+    caller_digest = hashlib.sha256(f"{provided}:{client_host}".encode("utf-8")).hexdigest()[:16]
+    caller_tok = srv.CURRENT_CALLER_ID.set(f"http:{caller_digest}")
+    try:
+        await _inner_app(scope, receive, _wrap_send_with_cors(send, origin))
+    finally:
+        srv.CURRENT_CALLER_ID.reset(caller_tok)
 
 
 if __name__ == "__main__":
@@ -368,9 +408,9 @@ if __name__ == "__main__":
     if _errors:
         sys.exit("reality_lens_http_app: " + " ".join(_errors))
 
-    port = int(os.environ.get("PORT", "8000"))
+    port = resolve_port()
     uvicorn.run(
-        "reality_lens_http_app:app",
+        app,
         host="0.0.0.0",
         port=port,
         proxy_headers=True,

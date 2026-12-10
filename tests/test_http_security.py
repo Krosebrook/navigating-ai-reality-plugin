@@ -317,3 +317,61 @@ def test_mcp_server_honors_hmac_and_rate_limit_env_aliases(monkeypatch):
     limiter.check_rate_limit("session-a")
     with pytest.raises(PermissionError, match="Rate limit exceeded"):
         limiter.check_rate_limit("session-a")
+
+
+# ---- Sourcery edge-case regressions (IPv6 suffix, malformed URL, empty PORT, caller rate limit) ----
+
+
+@pytest.mark.parametrize(
+    "bad_host",
+    ["[::1]evil.example", "[::1]:notaport", "[::1]:99999", "localhost:0", "localhost:70000", "a:b:c"],
+)
+def test_malformed_bracketed_or_port_hosts_are_rejected(monkeypatch, bad_host):
+    monkeypatch.setenv("REALITY_LENS_BEARER_TOKEN", TOKEN)
+    assert not http_app.host_allowed(bad_host)
+    status, _, _ = asyncio.run(
+        request("/mcp", headers=mcp_headers(host=bad_host, authorization=f"Bearer {TOKEN}"), body=INIT_RPC)
+    )
+    assert status == 421
+
+
+def test_malformed_allowed_hosts_env_does_not_raise(monkeypatch):
+    monkeypatch.setenv("REALITY_LENS_ALLOWED_HOSTS", "https://[::1, [::1]evil, beacon.example.com")
+    assert http_app.host_allowed("beacon.example.com")
+    assert not http_app.host_allowed("evil.example")
+
+
+def test_empty_port_env_falls_back_to_8000(monkeypatch):
+    monkeypatch.setenv("PORT", "")
+    assert http_app.resolve_port() == 8000
+    monkeypatch.setenv("PORT", "  ")
+    assert http_app.resolve_port() == 8000
+    monkeypatch.setenv("PORT", "9090")
+    assert http_app.resolve_port() == 9090
+
+
+def test_session_id_rotation_cannot_bypass_caller_rate_limit(monkeypatch):
+    monkeypatch.setenv("REALITY_LENS_RATE_LIMIT_RPM", "2")
+    limiter = mcp_srv.ToolRateLimiter()
+    tok = mcp_srv.CURRENT_CALLER_ID.set("http:caller-fixed")
+    try:
+        limiter.check_rate_limit("reality_lens_search_tools:session-1")
+        limiter.check_rate_limit("reality_lens_search_tools:session-2")
+        with pytest.raises(PermissionError, match="Rate limit exceeded \\(per-worker:"):
+            limiter.check_rate_limit("reality_lens_search_tools:session-3")
+    finally:
+        mcp_srv.CURRENT_CALLER_ID.reset(tok)
+
+
+def test_userinfo_in_allowed_hosts_url_is_stripped(monkeypatch):
+    monkeypatch.setenv("REALITY_LENS_ALLOWED_HOSTS", "https://user:pw@beacon.example.com:8443/mcp")
+    assert http_app.host_allowed("beacon.example.com")
+    assert not http_app.host_allowed("user")
+    assert not http_app.host_allowed("user@beacon.example.com")
+
+
+def test_invalid_rate_limit_emits_warning_and_falls_back(monkeypatch, capsys):
+    monkeypatch.setenv("REALITY_LENS_RATE_LIMIT_RPM", "0")
+    assert mcp_srv.resolve_rate_limit_rpm() == 30
+    err = capsys.readouterr().err
+    assert "REALITY_LENS_RATE_LIMIT_RPM" in err

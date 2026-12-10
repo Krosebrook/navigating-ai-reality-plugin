@@ -6,13 +6,16 @@ MCP November 2025 / 2026 Stateless Spec & April 2025 Security Baseline Compliant
 """
 from __future__ import annotations
 from collections import defaultdict
+from contextvars import ContextVar
 from dataclasses import dataclass
+import threading
 from datetime import datetime, timedelta, timezone
 from enum import Enum
 import hashlib
 import hmac
 import json
 import os
+import sys
 from typing import Any
 
 from pydantic import BaseModel, Field
@@ -128,8 +131,12 @@ def resolve_signing_secret(env: dict[str, str] | None = None) -> str:
     return "reality-lens-default-hmac-key-2026"
 
 
+# Server-controlled caller identity bound by the transport (HTTP auth middleware or local stdio).
+CURRENT_CALLER_ID: ContextVar[str] = ContextVar("reality_lens_caller_id", default="stdio:local")
+
+
 def resolve_rate_limit_rpm(env: dict[str, str] | None = None, default: int = 30) -> int:
-    """Resolve per-minute rate limit across REALITY_LENS_RATE_LIMIT_RPM and MAX_CALLS_PER_MINUTE."""
+    """Resolve per-worker per-minute rate limit across REALITY_LENS_RATE_LIMIT_RPM and MAX_CALLS_PER_MINUTE."""
     source = os.environ if env is None else env
     for key in ("REALITY_LENS_RATE_LIMIT_RPM", "MAX_CALLS_PER_MINUTE"):
         raw = source.get(key, "").strip()
@@ -139,27 +146,48 @@ def resolve_rate_limit_rpm(env: dict[str, str] | None = None, default: int = 30)
                 if parsed >= 1:
                     return parsed
             except ValueError:
-                continue
+                pass
+            sys.stderr.write(f"[reality_lens] Warning: invalid {key}={raw!r}; must be an integer >= 1.\n")
     return default
 
 
 class ToolRateLimiter:
+    """Thread-safe in-memory per-worker-process rate limiter keyed by server-controlled caller identity.
+
+    Limits are intentionally scoped per worker process so the MCP server remains completely stateless
+    without requiring external Redis/database state; scale `REALITY_LENS_RATE_LIMIT_RPM` per replica.
+    """
+
     def __init__(self, default_max_calls: int | None = None):
         self.default_max_calls = default_max_calls
         self.call_history: dict[str, list[datetime]] = defaultdict(list)
+        self._lock = threading.Lock()
 
-    def check_rate_limit(self, key: str, max_calls: int | None = None, window_seconds: int = 60) -> None:
+    def check_rate_limit(
+        self,
+        key: str,
+        max_calls: int | None = None,
+        window_seconds: int = 60,
+        caller_id: str | None = None,
+    ) -> None:
         limit = (
             max_calls
             if max_calls is not None
             else (self.default_max_calls if self.default_max_calls is not None else resolve_rate_limit_rpm())
         )
+        effective_caller = caller_id or CURRENT_CALLER_ID.get()
+        buckets = (f"caller:{effective_caller}", f"caller:{effective_caller}:{key}")
         now = datetime.now(timezone.utc)
         cutoff = now - timedelta(seconds=window_seconds)
-        self.call_history[key] = [ts for ts in self.call_history[key] if ts > cutoff]
-        if len(self.call_history[key]) >= limit:
-            raise PermissionError(f"Rate limit exceeded ({limit}/{window_seconds}s) for {key}")
-        self.call_history[key].append(now)
+        with self._lock:
+            for b in buckets:
+                self.call_history[b] = [ts for ts in self.call_history[b] if ts > cutoff]
+                if len(self.call_history[b]) >= limit:
+                    raise PermissionError(
+                        f"Rate limit exceeded (per-worker: {limit}/{window_seconds}s) for {effective_caller}"
+                    )
+            for b in buckets:
+                self.call_history[b].append(now)
 
 
 class RiskLevel(Enum):
@@ -298,6 +326,7 @@ def declare_capabilities() -> dict[str, Any]:
         "progressive_discovery": True,
         "consent_flows": True,
         "max_concurrent_operations": 10,
+        "rate_limit_scope": "per_worker_process",
     }
 
 

@@ -69,6 +69,7 @@ cd navigating-ai-reality-plugin
 
 ```bash
 PYTHONDONTWRITEBYTECODE=1 python3 -B skills/navigating-ai-reality/scripts/validate_production_plugin.py
+pip install -r requirements-dev.txt
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m pytest -v
 ```
 

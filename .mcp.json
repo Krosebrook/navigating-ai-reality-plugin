@@ -11,9 +11,7 @@
         "REALITY_LENS_MODE": "non_tech_citizen",
         "COUNTERSIGN_STRICT": "true",
         "REALITY_LENS_RATE_LIMIT_RPM": "30",
-        "MAX_CALLS_PER_MINUTE": "30",
-        "REALITY_LENS_HMAC_KEY": "${REALITY_LENS_SIGNING_KEY}",
-        "TOOL_SIGNING_KEY": "${REALITY_LENS_SIGNING_KEY}"
+        "REALITY_LENS_HMAC_KEY": "${REALITY_LENS_SIGNING_KEY}"
       }
     }
   }
