@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Reality Lens Production MCP Server (v3.0.0 — 39-Notebook Full-Spectrum Citizen Edition)
+Reality Lens Production MCP Server (v3.0.1 — 39-Notebook Full-Spectrum Citizen Edition)
 =======================================================================================
 MCP November 2025 / 2026 Stateless Spec & April 2025 Security Baseline Compliant.
 """
@@ -76,7 +76,7 @@ class FastMCP:
         if self._sdk is not None and hasattr(self._sdk, "run"):
             self._sdk.run()
         else:
-            print(f"[{self.name}] Production MCP Server v3.0.0 running ({len(self._tools)} tools registered).")
+            print(f"[{self.name}] Production MCP Server v3.0.1 running ({len(self._tools)} tools registered).")
 
 mcp = FastMCP("reality_lens")
 APPROVED_NAMESPACES = {"reality"}
@@ -241,7 +241,7 @@ TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "category": "discovery",
         "plain_name": "Discover All 11 Reality Lens Tools",
         "keywords": ["search", "find", "tools", "help", "discover"],
-        "summary": "Progressive tool discovery across all 11 Reality Lens v3.0.0 citizen tools."
+        "summary": "Progressive tool discovery across all 11 Reality Lens v3.0.1 citizen tools."
     },
     "reality_lens_propel_goal": {
         "category": "propulsion",
@@ -584,7 +584,7 @@ async def reality_lens_ambition_and_gauntlet_builder(project_or_prompt: str, shi
 
 @mcp.resource("config://reality-lens/manifest")
 def get_manifest_resource() -> str:
-    return json.dumps({"server": "reality_lens", "version": "3.0.0", "notebooks_synthesized": 39, "tools": list(TOOL_CATALOG.keys())}, indent=2)
+    return json.dumps({"server": "reality_lens", "version": "3.0.1", "notebooks_synthesized": 39, "tools": list(TOOL_CATALOG.keys())}, indent=2)
 
 
 if __name__ == "__main__":

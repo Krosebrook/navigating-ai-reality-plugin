@@ -1,4 +1,4 @@
-# Reality Lens v3.0.0: The Everyday Citizen's Field Guide to AI Propulsion & Self-Defense
+# Reality Lens v3.0.1: The Everyday Citizen's Field Guide to AI Propulsion & Self-Defense
 *Synthesized from 39 Research Notebooks & Primary Sources for Non-Technical Everyday Users*
 
 ## 1. Propulsion: Karpathy's 4-Tier Funnel, 4-Axis Ambition & The Gauntlet Loop

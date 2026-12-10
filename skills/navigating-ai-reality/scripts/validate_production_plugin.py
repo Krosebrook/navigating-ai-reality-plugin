@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-12-Gate Production Plugin, AgentSkill & Streamable HTTP Validator (v3.0.0 — 11 Tools / 39 Notebooks)
+12-Gate Production Plugin, AgentSkill & Streamable HTTP Validator (v3.0.1 — 11 Tools / 39 Notebooks)
 """
 import sys
 
@@ -163,7 +163,7 @@ async def _verify_http_asgi_gate() -> None:
             "params": {
                 "protocolVersion": "2024-11-05",
                 "capabilities": {},
-                "clientInfo": {"name": "gate11-validator", "version": "3.0.0"},
+                "clientInfo": {"name": "gate11-validator", "version": "3.0.1"},
             },
         }).encode("utf-8")
         st_auth, hdrs_auth, body_auth = await _send_asgi_http(
