@@ -36,33 +36,20 @@ Place verified reference files (`references/*.md`) and user artifacts at the sta
 3. **Enforce Provenance and Anti-Sycophancy:** Label verified empirical citations `[SOURCED]` with clickable links and inference `[GENERATED]`. Fire the agreement-streak warning at 3+ consecutive consequential agreements (`assets/config.md` `agreement_streak_threshold: 3`), and require verified out-of-band physical countersign whenever inbox/2FA access meets wallet/payment execution.
 
 ## Progressive Disclosure Reference Map
+1. **Capability Funnel & Jagged Frontier**: Read `references/capability-funnel-and-jagged-frontier.md`
+2. **Extended Mind & IOED+ Puncture**: Read `references/extended-mind-and-ioed-actor.md`
+3. **Sycophancy Trap, Claude Constitution & Folie a Deux**: Read `references/sycophancy-constitution-and-folie.md`
+4. **Swarms, Wallets, RSI & Doomsday Horizon**: Read `references/swarms-wallets-rsi-and-doomsday.md`
+5. **Layoff Trap, Singularity & Wealth Compression**: Read `references/layoff-trap-singularity-and-wealth.md`
+6. **AI Bank Run & SEC Grammar of the Scam**: Read `references/ai-bank-run-and-scam-grammar.md`
+7. **AI Brain Fry, Forensic Slop, Consciousness & Kids**: Read `references/brain-fry-slop-consciousness-and-kids.md`
+8. **Model-4 Cryptophasia, REA & 4-Axis Ambition**: Read `references/model4-cryptophasia-rea-and-ambition.md`
 
-1. **Capability Funnel & Jagged Frontier (`/reality-check`):** Read `references/capability-funnel-and-jagged-frontier.md`
-2. **Extended Mind & IOED+ Puncture (`/augment-me`, `/explain-deep`):** Read `references/extended-mind-and-ioed-actor.md`
-3. **Sycophancy Trap, Claude Constitution & Folie a Deux (`/reality-check`):** Read `references/sycophancy-constitution-and-folie.md`
-4. **Swarms, Wallets, RSI & Doomsday Horizon (`/safety-scan`, `/horizon-radar`):** Read `references/swarms-wallets-rsi-and-doomsday.md`
-5. **Layoff Trap, Singularity & Wealth Compression (`/career-shield`):** Read `references/layoff-trap-singularity-and-wealth.md`
-6. **AI Bank Run & SEC Grammar of the Scam (`/scam-radar`):** Read `references/ai-bank-run-and-scam-grammar.md`
-7. **AI Brain Fry, Forensic Slop, Consciousness & Kids (`/brain-fry-guard`):** Read `references/brain-fry-slop-consciousness-and-kids.md`
-8. **Model-4 Cryptophasia, REA & 4-Axis Ambition (`/augment-me`, `/safety-scan`):** Read `references/model4-cryptophasia-rea-and-ambition.md`
-
-## Operational Scripts and Assets
-
-- **Stateless 11-Tool MCP Server (`stdio`, thread-safe per-worker rate limiter):** Execute `scripts/reality_lens_mcp_server.py`
-- **Remote Streamable HTTP ASGI Server (`/mcp` + `/health`, fail-closed `REALITY_LENS_BEARER_TOKEN`):** Execute `scripts/reality_lens_http_app.py`
-- **PreToolUse Single-Payload Guard Hook (`Exit Code 2`):** Execute `scripts/pre_tool_use_countersign.py`
-- **Standalone Citizen CLI (`7` subcommands):** Execute `scripts/cli_reality_check.py`
-- **12-Gate Production Validator:** Execute `PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/validate_production_plugin.py`
-- **Citizen Runtime Config:** Read `assets/config.md`
-- **7-Pillar Session Resume Card Template:** Read `assets/resume-card-template.md`
-
-## Gotchas and Ship Checklist
-
-- **Fail-Closed Remote HTTP Auth & Allowlists:** `scripts/reality_lens_http_app.py` refuses lifespan startup (and answers `503` on `/mcp`) without `REALITY_LENS_BEARER_TOKEN`, rejects unlisted `Host` headers with `421` (`REALITY_LENS_ALLOWED_HOSTS` / `RENDER_EXTERNAL_HOSTNAME`), ignores `*` in `REALITY_LENS_CORS_ORIGINS` and `REALITY_LENS_FORWARDED_ALLOW_IPS`, and binds per-worker caller rate limits (`REALITY_LENS_RATE_LIMIT_RPM`) via authenticated caller identity.
-- **Un-Airgapped Inbox + Wallet Drain:** Never let an agent hold simultaneous email/2FA read access and payment/wallet signing without verified out-of-band physical countersign. `scripts/pre_tool_use_countersign.py` blocks (`Exit Code 2`) forbidden patterns and single-call payloads that declare both email and wallet access without `COUNTERSIGN_APPROVED=true` or `user_physical_countersign_approved`, but it does not track cross-call email state or verify caller-supplied booleans, so enforce runtime capability isolation separately.
-- **BCG Multi-Agent Brain Fry Ceiling:** Intensive AI oversight increases mental effort (+14%), fatigue (+12%), overload (+19%), and major decision errors (+39%); `reality_lens_brain_fry_and_family_guard` flags `HIGH BRAIN FRY RISK` at `hours_supervising_agents_per_day >= 4.0` (takes daily hours only, while `assets/config.md` sets `interruption_frequency` and `safety_gates`; operators should also cap concurrent threads manually).
-- **Bytecode Hygiene During Validation:** Always run `PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/validate_production_plugin.py` so `__pycache__` artifacts never pollute the skill folder.
-
-- [ ] Relevant `references/*.md` file read before answering domain claims
-- [ ] Every empirical figure verified against its source URL and tagged `[SOURCED]` separately from `[GENERATED]` synthesis
-- [ ] Runtime Email + Wallet isolation, explicit 3-agreement `--streak` check, and `< 4.0h/day` Brain Fry threshold respected
+## Operational Scripts & Assets
+- **Stateless 11-Tool MCP Server (`stdio`)**: Execute `scripts/reality_lens_mcp_server.py`
+- **Remote Streamable HTTP ASGI Server (`/mcp` + `/health`)**: Execute `scripts/reality_lens_http_app.py`
+- **PreToolUse Email+Wallet Air-Gap Hook (`Exit Code 2`)**: Execute `scripts/pre_tool_use_countersign.py`
+- **Standalone Citizen CLI**: Execute `scripts/cli_reality_check.py`
+- **12-Gate Production Validator**: Execute `PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/validate_production_plugin.py`
+- **Citizen Runtime Config**: Read `assets/config.md`
+- **Session Resume Card Template**: Read `assets/resume-card-template.md`

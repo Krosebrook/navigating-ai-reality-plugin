@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 PLUGIN_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-echo "Installing Reality Lens (navigating-ai-reality-plugin v3.0.1)..."
+echo "Installing Reality Lens (navigating-ai-reality-plugin v3.0.0)..."
 PYTHONDONTWRITEBYTECODE=1 python3 -B "$PLUGIN_DIR/skills/navigating-ai-reality/scripts/validate_production_plugin.py"
 
 OS_TYPE="$(uname -s)"
