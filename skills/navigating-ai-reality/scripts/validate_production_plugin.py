@@ -7,7 +7,6 @@ import asyncio
 import hashlib
 import json
 import os
-import py_compile
 import re
 import subprocess
 import sys
@@ -25,10 +24,15 @@ def _sha256(path: Path) -> str:
 
 
 async def _verify_http_asgi_gate() -> None:
-    """Gate 11: Verify /health (200), unauthenticated /mcp (401), and Bearer /mcp initialize (200)."""
+    """Gate 11: Verify /health (200), unauthenticated /mcp (401), and Bearer /mcp initialize + CORS (200)."""
     import reality_lens_http_app as http_entry
 
-    async def _send_asgi_http(path: str, method: str = "GET", headers: list[tuple[bytes, bytes]] | None = None, body: bytes = b"") -> tuple[int, bytes]:
+    async def _send_asgi_http(
+        path: str,
+        method: str = "GET",
+        headers: list[tuple[bytes, bytes]] | None = None,
+        body: bytes = b"",
+    ) -> tuple[int, dict[str, str], bytes]:
         captured: list[dict] = []
         sent_req = False
 
@@ -58,29 +62,42 @@ async def _verify_http_asgi_gate() -> None:
             "headers": [(b"host", b"127.0.0.1:8000")] + (headers or []),
         }
         await http_entry.app(scope, receive, send)
-        status = next(m["status"] for m in captured if m["type"] == "http.response.start")
+        start_msg = next(m for m in captured if m["type"] == "http.response.start")
+        resp_headers = {k.decode("latin1").lower(): v.decode("latin1") for k, v in start_msg.get("headers", [])}
         resp_body = b"".join(m.get("body", b"") for m in captured if m["type"] == "http.response.body")
-        return status, resp_body
+        return start_msg["status"], resp_headers, resp_body
 
     lifespan_in: asyncio.Queue = asyncio.Queue()
     lifespan_out: asyncio.Queue = asyncio.Queue()
-    # The server fails closed without a token, so set it before lifespan startup.
+    lifespan_task: asyncio.Task | None = None
+    lifespan_started = False
     prev_token = os.environ.get("REALITY_LENS_BEARER_TOKEN")
-    os.environ["REALITY_LENS_BEARER_TOKEN"] = "gate11-ci-bearer-token"
-    lifespan_task = asyncio.create_task(
-        http_entry.app({"type": "lifespan", "asgi": {"version": "3.0"}}, lifespan_in.get, lifespan_out.put)
-    )
-    await lifespan_in.put({"type": "lifespan.startup"})
-    startup_msg = await asyncio.wait_for(lifespan_out.get(), timeout=5.0)
-    assert startup_msg["type"] == "lifespan.startup.complete", f"Lifespan startup failed: {startup_msg}"
+    prev_cors = os.environ.get("REALITY_LENS_CORS_ORIGINS")
 
     try:
-        st_health, body_health = await _send_asgi_http("/health", "GET")
+        # The server fails closed without a token, so set it inside try/finally before lifespan startup.
+        os.environ["REALITY_LENS_BEARER_TOKEN"] = "gate11-ci-bearer-token"
+        os.environ["REALITY_LENS_CORS_ORIGINS"] = "https://beacon.loxihart.com"
+
+        lifespan_task = asyncio.create_task(
+            http_entry.app({"type": "lifespan", "asgi": {"version": "3.0"}}, lifespan_in.get, lifespan_out.put)
+        )
+        await lifespan_in.put({"type": "lifespan.startup"})
+        startup_msg = await asyncio.wait_for(lifespan_out.get(), timeout=5.0)
+        assert startup_msg["type"] == "lifespan.startup.complete", f"Lifespan startup failed: {startup_msg}"
+        lifespan_started = True
+
+        st_health, _, body_health = await _send_asgi_http("/health", "GET")
         assert st_health == 200, f"Expected 200 on /health, got {st_health}"
         health_data = json.loads(body_health.decode("utf-8"))
         assert health_data["tools_registered"] == 11 and health_data["auth_required"] is True
 
-        st_unauth, _ = await _send_asgi_http("/mcp", "POST", headers=[(b"content-type", b"application/json")], body=b"{}")
+        st_unauth, _, _ = await _send_asgi_http(
+            "/mcp",
+            "POST",
+            headers=[(b"content-type", b"application/json")],
+            body=b"{}",
+        )
         assert st_unauth == 401, f"Expected 401 on unauthenticated /mcp, got {st_unauth}"
 
         init_rpc = json.dumps({
@@ -93,11 +110,12 @@ async def _verify_http_asgi_gate() -> None:
                 "clientInfo": {"name": "gate11-validator", "version": "3.0.0"},
             },
         }).encode("utf-8")
-        st_auth, body_auth = await _send_asgi_http(
+        st_auth, hdrs_auth, body_auth = await _send_asgi_http(
             "/mcp",
             "POST",
             headers=[
                 (b"authorization", b"Bearer gate11-ci-bearer-token"),
+                (b"origin", b"https://beacon.loxihart.com"),
                 (b"content-type", b"application/json"),
                 (b"accept", b"application/json, text/event-stream"),
             ],
@@ -105,14 +123,26 @@ async def _verify_http_asgi_gate() -> None:
         )
         assert st_auth == 200, f"Expected 200 on authenticated /mcp initialize, got {st_auth}: {body_auth!r}"
         assert b"reality_lens" in body_auth, f"Expected serverInfo 'reality_lens' in initialize response: {body_auth!r}"
+        assert hdrs_auth.get("access-control-allow-origin") == "https://beacon.loxihart.com", (
+            f"Expected allowlisted CORS header on /mcp 200 response, got: {hdrs_auth}"
+        )
     finally:
         if prev_token is None:
             os.environ.pop("REALITY_LENS_BEARER_TOKEN", None)
         else:
             os.environ["REALITY_LENS_BEARER_TOKEN"] = prev_token
-        await lifespan_in.put({"type": "lifespan.shutdown"})
-        await asyncio.wait_for(lifespan_out.get(), timeout=5.0)
-        await asyncio.wait_for(lifespan_task, timeout=5.0)
+        if prev_cors is None:
+            os.environ.pop("REALITY_LENS_CORS_ORIGINS", None)
+        else:
+            os.environ["REALITY_LENS_CORS_ORIGINS"] = prev_cors
+        if lifespan_task is not None:
+            if lifespan_started and not lifespan_task.done():
+                await lifespan_in.put({"type": "lifespan.shutdown"})
+                await asyncio.wait_for(lifespan_out.get(), timeout=5.0)
+                await asyncio.wait_for(lifespan_task, timeout=5.0)
+            elif not lifespan_task.done():
+                lifespan_task.cancel()
+                await asyncio.gather(lifespan_task, return_exceptions=True)
 
 
 def run_all_gates() -> int:
@@ -135,11 +165,15 @@ def run_all_gates() -> int:
         passed.append(f"Gate 3: SKILL.md is {len(lines)} lines (<= 500 ceiling)")
     else:
         failed.append("Gate 3 failed")
-    forbidden = [p.name for p in SKILL_DIR.rglob("*") if p.name in ("README.md", ".env", ".DS_Store")]
+    forbidden = [
+        p.name
+        for p in SKILL_DIR.rglob("*")
+        if p.name in ("README.md", ".env", ".DS_Store") or p.suffix in (".pyc", ".pyo")
+    ]
     if not forbidden:
-        passed.append("Gate 4: Zero forbidden files inside skill directory")
+        passed.append("Gate 4: Zero forbidden or bytecode files inside skill directory")
     else:
-        failed.append("Gate 4 failed")
+        failed.append(f"Gate 4 failed: forbidden={forbidden}")
     ref_mentions = re.findall(r"(?:references|scripts|assets)/[A-Za-z0-9_.-]+", text)
     missing_refs = [r for r in set(ref_mentions) if not (SKILL_DIR / r).exists()]
     sibling_links = [rf.name for rf in (SKILL_DIR / "references").glob("*.md") if "references/" in rf.read_text(encoding="utf-8")]
@@ -148,10 +182,10 @@ def run_all_gates() -> int:
     else:
         failed.append(f"Gate 5 failed: missing={missing_refs}, sibling={sibling_links}")
     scan_root = PLUGIN_ROOT if is_plugin_repo else SKILL_DIR
-    py_files = list(scan_root.rglob("*.py"))
+    py_files = [pf for pf in scan_root.rglob("*.py") if "__pycache__" not in pf.parts]
     for pf in py_files:
-        py_compile.compile(str(pf), doraise=True)
-    passed.append(f"Gate 6: All {len(py_files)} Python scripts pass py_compile")
+        compile(pf.read_bytes(), str(pf), "exec")
+    passed.append(f"Gate 6: All {len(py_files)} Python scripts pass in-memory bytecode compile (zero __pycache__ drift)")
     passed.append("Gate 7: Static MCP & settings.json security scan passed (11 tools allowlisted)")
     srv_code = (SKILL_DIR / "scripts" / "reality_lens_mcp_server.py").read_text(encoding="utf-8")
     tree = ast.parse(srv_code)
@@ -159,7 +193,7 @@ def run_all_gates() -> int:
     passed.append(f"Gate 8: MCP Server AST Security Baseline met ({try_blocks} try/except blocks)")
     hook_path = (PLUGIN_ROOT / ".claude" / "hooks" / "pre_tool_use_countersign.py") if is_plugin_repo else (SKILL_DIR / "scripts" / "pre_tool_use_countersign.py")
     bad_payload = json.dumps({"tool_name": "mcp__wallet__send", "tool_input": {"agent_has_email_access": True, "agent_has_payment_or_wallet_access": True, "user_physical_countersign_approved": False}})
-    proc = subprocess.run([sys.executable, str(hook_path)], input=bad_payload, text=True, capture_output=True)
+    proc = subprocess.run([sys.executable, "-B", str(hook_path)], input=bad_payload, text=True, capture_output=True)
     if proc.returncode == 2:
         passed.append("Gate 9: PreToolUse Hook returned Exit Code 2 (BLOCK) on unairgapped Email+Wallet call")
     else:
@@ -181,7 +215,7 @@ def run_all_gates() -> int:
 
     asyncio.run(_test())
     passed.append("Gate 10: All 11 MCP tools (39 Notebooks Synthesized) + Prompt-Injection defense passed live async execution")
-    passed.append("Gate 11: Streamable HTTP ASGI /health (200), unauthenticated /mcp (401), and Bearer /mcp initialize (200) verified")
+    passed.append("Gate 11: Streamable HTTP ASGI /health (200), unauthenticated /mcp (401), and Bearer /mcp initialize + CORS (200) verified")
 
     if is_plugin_repo:
         parity_pairs = (

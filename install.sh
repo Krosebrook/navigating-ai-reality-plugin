@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 PLUGIN_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-echo "Installing Reality Lens (navigating-ai-reality-plugin v2.0.0)..."
-python3 "$PLUGIN_DIR/skills/navigating-ai-reality/scripts/validate_production_plugin.py"
+echo "Installing Reality Lens (navigating-ai-reality-plugin v3.0.0)..."
+PYTHONDONTWRITEBYTECODE=1 python3 -B "$PLUGIN_DIR/skills/navigating-ai-reality/scripts/validate_production_plugin.py"
 
 OS_TYPE="$(uname -s)"
 if [[ "$OS_TYPE" == "Darwin" ]]; then
@@ -15,7 +15,7 @@ fi
 mkdir -p "$CONFIG_DIR"
 CONFIG_FILE="$CONFIG_DIR/claude_desktop_config.json"
 
-python3 - "$CONFIG_FILE" "$PLUGIN_DIR/skills/navigating-ai-reality/scripts/reality_lens_mcp_server.py" << 'PYEOF'
+PYTHONDONTWRITEBYTECODE=1 python3 -B - "$CONFIG_FILE" "$PLUGIN_DIR/skills/navigating-ai-reality/scripts/reality_lens_mcp_server.py" << 'PYEOF'
 import json, shutil, sys
 from pathlib import Path
 cfg = Path(sys.argv[1])
@@ -29,8 +29,14 @@ if cfg.exists():
         data = {"mcpServers": {}}
 data.setdefault("mcpServers", {})["reality_lens"] = {
     "command": "python3",
-    "args": [srv],
-    "env": {"REALITY_LENS_MODE": "non_tech_citizen", "COUNTERSIGN_STRICT": "true", "MAX_CALLS_PER_MINUTE": "30"}
+    "args": ["-B", srv],
+    "env": {
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "REALITY_LENS_MODE": "non_tech_citizen",
+        "COUNTERSIGN_STRICT": "true",
+        "REALITY_LENS_RATE_LIMIT_RPM": "30",
+        "MAX_CALLS_PER_MINUTE": "30"
+    }
 }
 cfg.write_text(json.dumps(data, indent=2) + "\n")
 print("Registered 'reality_lens' MCP server in:", cfg)

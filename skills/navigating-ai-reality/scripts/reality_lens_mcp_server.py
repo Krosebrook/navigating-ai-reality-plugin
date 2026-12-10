@@ -118,16 +118,47 @@ class ToolSignatureRegistry:
         return hmac.compare_digest(expected, actual)
 
 
+def resolve_signing_secret(env: dict[str, str] | None = None) -> str:
+    """Resolve HMAC signing secret across Render/Docker/Claude plugin env aliases."""
+    source = os.environ if env is None else env
+    for key in ("REALITY_LENS_HMAC_KEY", "TOOL_SIGNING_KEY", "REALITY_LENS_SIGNING_KEY"):
+        raw = source.get(key, "").strip()
+        if raw and not (raw.startswith("${") and raw.endswith("}")):
+            return raw
+    return "reality-lens-default-hmac-key-2026"
+
+
+def resolve_rate_limit_rpm(env: dict[str, str] | None = None, default: int = 30) -> int:
+    """Resolve per-minute rate limit across REALITY_LENS_RATE_LIMIT_RPM and MAX_CALLS_PER_MINUTE."""
+    source = os.environ if env is None else env
+    for key in ("REALITY_LENS_RATE_LIMIT_RPM", "MAX_CALLS_PER_MINUTE"):
+        raw = source.get(key, "").strip()
+        if raw:
+            try:
+                parsed = int(raw)
+                if parsed >= 1:
+                    return parsed
+            except ValueError:
+                continue
+    return default
+
+
 class ToolRateLimiter:
-    def __init__(self):
+    def __init__(self, default_max_calls: int | None = None):
+        self.default_max_calls = default_max_calls
         self.call_history: dict[str, list[datetime]] = defaultdict(list)
 
-    def check_rate_limit(self, key: str, max_calls: int = 30, window_seconds: int = 60) -> None:
+    def check_rate_limit(self, key: str, max_calls: int | None = None, window_seconds: int = 60) -> None:
+        limit = (
+            max_calls
+            if max_calls is not None
+            else (self.default_max_calls if self.default_max_calls is not None else resolve_rate_limit_rpm())
+        )
         now = datetime.now(timezone.utc)
         cutoff = now - timedelta(seconds=window_seconds)
         self.call_history[key] = [ts for ts in self.call_history[key] if ts > cutoff]
-        if len(self.call_history[key]) >= max_calls:
-            raise PermissionError(f"Rate limit exceeded for {key}")
+        if len(self.call_history[key]) >= limit:
+            raise PermissionError(f"Rate limit exceeded ({limit}/{window_seconds}s) for {key}")
         self.call_history[key].append(now)
 
 
@@ -174,7 +205,7 @@ class ValidatedTextInput(BaseModel):
 
 
 rate_limiter = ToolRateLimiter()
-signing_secret = os.getenv("TOOL_SIGNING_KEY", "reality-lens-default-hmac-key-2026")
+signing_secret = resolve_signing_secret()
 registry = ToolSignatureRegistry(signing_secret)
 
 TOOL_CATALOG: dict[str, dict[str, Any]] = {

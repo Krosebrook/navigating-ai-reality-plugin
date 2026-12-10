@@ -3,7 +3,7 @@ FROM python:3.11-slim AS builder
 WORKDIR /build
 ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 COPY requirements.txt ./
-RUN python -m venv /opt/venv && /opt/venv/bin/pip install --upgrade pip && /opt/venv/bin/pip install -r requirements.txt "uvicorn[standard]>=0.30.0"
+RUN python -m venv /opt/venv && /opt/venv/bin/pip install --upgrade pip && /opt/venv/bin/pip install -r requirements.txt
 
 FROM python:3.11-slim AS runner
 RUN useradd --create-home --uid 10001 appuser
@@ -23,4 +23,4 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=2s --start-period=5s --retries=3 \
   CMD python -c "import os, urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.environ.get(\"PORT\", \"8000\")}/health', timeout=2)"
 
-CMD ["sh", "-c", "uvicorn reality_lens_http_app:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips ${REALITY_LENS_FORWARDED_ALLOW_IPS:-127.0.0.1}"]
+CMD ["python", "reality_lens_http_app.py"]
