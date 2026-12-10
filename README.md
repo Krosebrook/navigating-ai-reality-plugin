@@ -78,7 +78,7 @@ cd navigating-ai-reality-plugin
 
 These parts load automatically when the plugin is installed in Claude Code (terminal, Desktop Code tab).
 
-**Money guard (hook).** Before any tool call that looks like it moves money (payment, transfer, wallet, checkout, invoice, refund, a write to a payment service, or a shell call to a payment API), Claude Code stops and asks you. Only you can approve it: a flag the model writes into the call, or an environment variable, is ignored. If the hook cannot read a call, it asks rather than letting it through. Code: `hooks/money_guard.py`.
+**Money guard (hook).** Before any tool call that looks like it moves money (payment, transfer, wallet, checkout, invoice, refund, a write to a payment service, a workflow or browser action whose details mention payment, or a shell command that reaches a payment API), Claude Code stops and asks you. Only you can approve it: a flag the model writes into the call, or an environment variable, is ignored. If the hook cannot read a call, or Python is missing, it asks rather than letting it through. It judges one call at a time and a shell command can always hide what it does, so treat it as a second check, not a vault: keep payment keys out of an agent's reach too. Code: `hooks/money_guard.py`.
 
 **`/navigating-ai-reality-plugin:doctor` (self-check and repair).** Checks Python, the manifests and files, the server packages, and that the MCP server answers with all 11 tools. If the packages are missing it offers, after you say yes, to build a private Python environment inside the plugin's own data folder and install them there. It changes nothing else. A quiet version runs at session start and speaks up only when something is broken. The MCP server now starts through `scripts/launch_mcp.py`, which uses that private environment when present and stops with a clear message, instead of serving no tools, when packages are missing.
 
@@ -89,7 +89,7 @@ These parts load automatically when the plugin is installed in Claude Code (term
 | `claim-checker` | Checks one headline or statistic against its primary source; answers true, misleading or unsupported, with source and date |
 | `scam-screener` | Reads a pasted message or offer, quotes the scam patterns it finds, looks the company up, gives a plain verdict. Never contacts anyone |
 | `devils-advocate` | Independent critic that sees only the plan it is handed and makes the strongest honest case against it |
-| `content-verifier` | Maintainer tool: re-checks the claims in `references/` against primary sources and writes a dated corrections report for review. Never edits the files |
+| `content-verifier` | Maintainer tool: re-checks the claims in `references/` against primary sources and returns a dated corrections report for review. Never edits the files |
 
 **Voices (output styles).** Pick one with `/output-style`: *Cranky old man* (blunt, skeptical, allergic to hype), *Kitchen-table explainer* (patient and simple, for people new to AI), *Auditor* (terse, every claim tagged sourced or generated). Voices change attitude and wording only; facts, sources and safety warnings stay the same.
 

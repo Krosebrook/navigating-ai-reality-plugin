@@ -71,7 +71,18 @@ if [[ "${IS_DRAFT}" != "true" && "${ALLOW_PUBLISHED_UPDATE:-0}" != "1" ]]; then
   exit 1
 fi
 
+# Re-check right before uploading, in case someone published the draft meanwhile.
+if [[ "$(release_is_draft || true)" != "true" && "${ALLOW_PUBLISHED_UPDATE:-0}" != "1" ]]; then
+  printf 'Error: release %s became public while this script ran. Not replacing its files.\n' "${TAG}" >&2
+  exit 1
+fi
+
 gh release upload "${TAG}" "${ASSETS[@]}" --repo "${REPO}" --clobber
+
+if [[ "${IS_DRAFT}" != "true" ]]; then
+  printf 'Replaced the files on public release %s because ALLOW_PUBLISHED_UPDATE=1 was set.\n' "${TAG}"
+  exit 0
+fi
 
 if [[ "${PUBLISH:-0}" != "1" ]]; then
   printf 'Draft release %s is ready for review. Nothing was published. To publish, review the draft and press Publish in GitHub, or rerun with PUBLISH=1.\n' "${TAG}"

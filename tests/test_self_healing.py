@@ -57,3 +57,13 @@ def test_doctor_refuses_to_repair_outside_the_plugin_data_folder(tmp_path):
     assert proc.returncode == 2
     assert "Refusing" in proc.stdout
     assert not (tmp_path / "venv").exists()
+
+
+def test_doctor_refuses_the_shared_data_folder_and_other_plugins_folders(tmp_path):
+    for target in (tmp_path / ".claude" / "plugins" / "data",
+                   tmp_path / ".claude" / "plugins" / "data" / "someone-elses-plugin",
+                   tmp_path / ".claude" / "plugins" / "data" / "navigating-ai-reality-plugin-x" / ".." / "other"):
+        proc = subprocess.run([sys.executable, "-B", str(DOCTOR), "--fix", "--data-dir", str(target)],
+                              capture_output=True, text=True, timeout=60)
+        assert proc.returncode == 2, target
+        assert not (target / "venv").exists()

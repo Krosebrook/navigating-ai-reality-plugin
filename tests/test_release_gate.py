@@ -120,3 +120,12 @@ def test_already_public_release_is_not_overwritten(tmp_path):
     proc = _run(repo, env)
     assert proc.returncode == 1
     assert not any(c[:2] == ["release", "upload"] for c in json.loads(state.read_text())["calls"])
+
+
+def test_allowed_update_of_a_public_release_says_so_and_does_not_claim_nothing_was_published(tmp_path):
+    repo, env, state = _setup(tmp_path, release={"draft": False, "assets": []})
+    env["ALLOW_PUBLISHED_UPDATE"] = "1"
+    proc = _run(repo, env)
+    assert proc.returncode == 0, proc.stderr + proc.stdout
+    assert "Nothing was published" not in proc.stdout
+    assert "public release" in proc.stdout

@@ -19,7 +19,7 @@ All notable changes to `navigating-ai-reality-plugin` (`Loxihart Beacon · Civic
 - The MCP server exits with an error when no MCP package is installed, instead of exiting 0 with no tools.
 
 ### Removed
-- Project-level `.claude/settings.json` hooks (prompt reminder, no-op Stop hook, and the old countersign hook that trusted model-supplied approval flags). The old hook files remain in the tree, unwired, pending a cleanup decision.
+- Project-level `.claude/settings.json` hooks (prompt reminder, no-op Stop hook, and the old countersign hook that trusted model-supplied approval flags). Both copies of `pre_tool_use_countersign.py` are now a deprecated alias that runs the money guard; the prompt and Stop hook files remain in the tree, unwired, pending a cleanup decision.
 
 ## [3.0.1] - 2026-12-10
 

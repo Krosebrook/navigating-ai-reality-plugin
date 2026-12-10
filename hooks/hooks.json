@@ -3,11 +3,11 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "mcp__.*|Bash",
+        "matcher": "mcp__.*|Bash|PowerShell",
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/money_guard.py\"",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/money_guard.py\" 2>/dev/null || python \"${CLAUDE_PLUGIN_ROOT}/hooks/money_guard.py\" 2>/dev/null || echo '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"ask\",\"permissionDecisionReason\":\"Reality Lens could not run its money check (Python not found), so it is asking you to check this call. Run /navigating-ai-reality-plugin:doctor.\"}}'",
             "timeout": 10
           }
         ]

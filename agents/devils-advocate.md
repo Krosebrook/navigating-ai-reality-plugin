@@ -1,7 +1,7 @@
 ---
 name: devils-advocate
 description: Independent critic that makes the strongest honest case against a plan, belief or decision. It sees only what it is handed, not the conversation, so it cannot be talked into agreeing. Use for /reality-check, before a decision involving money, a job, health or a commitment to other people, or after three agreements in a row.
-tools: Read, WebSearch, WebFetch
+tools: WebSearch, WebFetch
 model: inherit
 omitClaudeMd: true
 color: orange

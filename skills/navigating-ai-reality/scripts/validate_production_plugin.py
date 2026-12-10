@@ -276,8 +276,16 @@ def run_all_gates() -> int:
                 ("self-approved wallet call", json.dumps({"tool_name": "mcp__wallet__send", "tool_input": {"to": "x", "user_physical_countersign_approved": True}}), "ask"),
                 ("plain Stripe payment", json.dumps({"tool_name": "mcp__stripe__create_payment_intent", "tool_input": {"amount": 5000}}), "ask"),
                 ("unreadable input", "not json", "ask"),
+                ("workflow runner paying through Stripe", json.dumps({"tool_name": "mcp__composio__COMPOSIO_MULTI_EXECUTE_TOOL", "tool_input": {"tool_slug": "STRIPE_CREATE_PAYMENT_INTENT"}}), "ask"),
+                ("shell call to the Stripe API with split quotes", json.dumps({"tool_name": "Bash", "tool_input": {"command": "curl https://api.stripe.com/v1/char''ges -d amount=1"}}), "ask"),
                 ("own read-only tool", json.dumps({"tool_name": "mcp__plugin_navigating-ai-reality-plugin_reality_lens__reality_lens_scam_and_bank_run_radar", "tool_input": {"pitch": "x"}}), None),
+                ("read of payment history", json.dumps({"tool_name": "mcp__stripe__list_payment_intents", "tool_input": {}}), None),
             )
+            hooks_cfg = json.loads((PLUGIN_ROOT / "hooks" / "hooks.json").read_text(encoding="utf-8"))
+            pre = hooks_cfg["hooks"]["PreToolUse"][0]
+            wiring_ok = ("Bash" in pre["matcher"] and "mcp__" in pre["matcher"]
+                         and "${CLAUDE_PLUGIN_ROOT}/hooks/money_guard.py" in pre["hooks"][0]["command"]
+                         and '"permissionDecision":"ask' in pre["hooks"][0]["command"])
             guard_env = {**os.environ, "COUNTERSIGN_APPROVED": "true"}
             guard_fail = []
             for label, payload, want in guard_cases:
@@ -285,10 +293,12 @@ def run_all_gates() -> int:
                 got = json.loads(proc.stdout)["hookSpecificOutput"]["permissionDecision"] if proc.stdout.strip() else None
                 if proc.returncode != 0 or got != want:
                     guard_fail.append(f"{label}: wanted {want}, got {got}")
+            if not wiring_ok:
+                guard_fail.append("hooks/hooks.json does not wire the guard for MCP and Bash with an ask fallback")
             if guard_fail:
                 failed.append("Gate 9 failed: money guard " + "; ".join(guard_fail))
             else:
-                passed.append(f"Gate 9: Money guard asks the person on {len(guard_cases) - 1} risky calls (self-approval ignored) and stays quiet on read-only tools")
+                passed.append(f"Gate 9: Money guard wired for MCP and Bash; asks the person on {sum(1 for c in guard_cases if c[2])} risky calls (self-approval ignored) and stays quiet on reads")
         else:
             passed.append("Gate 9: Standalone skill mode (plugin hooks N/A)")
 

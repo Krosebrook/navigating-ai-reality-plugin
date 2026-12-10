@@ -4,7 +4,7 @@
     doctor.py              full check, plain-English report
     doctor.py --quiet      fast check for the SessionStart hook; prints only if broken
     doctor.py --fix        build a private Python environment in the plugin's
-                           data folder and install the pinned packages
+                           data folder and install the packages in requirements.txt
 
 Repairs touch only the plugin's own data folder (CLAUDE_PLUGIN_DATA). The
 doctor never edits the plugin's files, the user's project or system Python.
@@ -165,8 +165,15 @@ def check_freshness(r: Report) -> None:
 
 
 def in_plugin_data(data_dir: Path) -> bool:
-    parts = data_dir.resolve().parts
-    return any(parts[i:i + 3] == (".claude", "plugins", "data") for i in range(len(parts) - 2))
+    """True only for this plugin's own folder directly under ~/.claude/plugins/data/."""
+    resolved = data_dir.resolve()
+    parent = resolved.parent
+    return (
+        parent.name == "data"
+        and parent.parent.name == "plugins"
+        and parent.parent.parent.name == ".claude"
+        and resolved.name.startswith("navigating-ai-reality-plugin")
+    )
 
 
 def repair(data_dir: str | None) -> int:

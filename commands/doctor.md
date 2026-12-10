@@ -1,6 +1,5 @@
 ---
 description: Check that Reality Lens is installed and working, and offer to repair missing Python packages.
-allowed-tools: Bash(python3:*)
 ---
 # /doctor: Reality Lens health check
 
