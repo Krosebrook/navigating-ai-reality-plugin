@@ -106,7 +106,7 @@ These parts load automatically when the plugin is installed in Claude Code (term
 ```
 
 - **Status band** above the prompt: agreements in a row (out of 3), AI time today against the 4-hour Brain Fry line, and how many sourced and generated claims Claude has made this session.
-- **Agreement alert and Challenge Pass**: on the third reply in a row that is only an agreement ("yes", "ok", "sounds good", a thumbs-up), with no question or pushback,, a toast appears and Claude is asked to give the strongest honest case against the current direction before it carries on.
+- **Agreement alert and Challenge Pass**: on the third reply in a row that is only an agreement ("yes", "ok", "sounds good", a thumbs-up), with no question or pushback, a toast appears and Claude is asked to give the strongest honest case against the current direction before it carries on.
 - **Scam alert**: when you paste a message with classic scam signs (gift cards, wire or crypto payment, a recovery phrase, remote access apps, "verify your account", pressure to act fast, guaranteed returns), a toast names the signs and points you to `/scam-radar`.
 - **4-hour toast**: once a day, when your active AI time passes 4 hours. Gaps over 5 minutes count as breaks, except while Claude is still answering. Two sessions open at the same time each add their own time, so the total can run high.
 - **`/claims` panel**: every line Claude tagged `[SOURCED]` or `[GENERATED]` this session, newest first, with https source links. Clear and Close buttons.
