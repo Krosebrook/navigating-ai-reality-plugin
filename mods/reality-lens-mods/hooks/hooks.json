@@ -1,0 +1,4 @@
+{
+  "description": "Reality Lens mods: status band, alerts and the /claims panel. Runs only in Claude Code surfaces that load mods.",
+  "modules": ["./register.js"]
+}
