@@ -1,6 +1,6 @@
 {
   "name": "navigating-ai-reality",
-  "description": "Single-plugin marketplace for Reality Lens (navigating-ai-reality-plugin).",
+  "description": "Marketplace for Reality Lens (navigating-ai-reality-plugin) and its optional Claude Code mods.",
   "owner": {
     "name": "Kyle Rosebrook",
     "url": "https://github.com/Krosebrook"
@@ -10,6 +10,12 @@
       "name": "navigating-ai-reality-plugin",
       "source": "./",
       "description": "Reality Lens: plain-language AI reality checks, scam and career radar, and safety prompts for non-technical users.",
+      "category": "education"
+    },
+    {
+      "name": "reality-lens-mods",
+      "source": "./mods/reality-lens-mods",
+      "description": "Optional Claude Code mods for Reality Lens: a status band, scam and agreement-streak alerts, and a /claims panel of sourced and generated claims.",
       "category": "education"
     }
   ]

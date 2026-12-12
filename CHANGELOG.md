@@ -11,6 +11,7 @@ All notable changes to `navigating-ai-reality-plugin` (`Loxihart Beacon · Civic
 - Agents: `claim-checker`, `scam-screener`, `devils-advocate`, `content-verifier`.
 - Output styles: Cranky old man, Kitchen-table explainer, Auditor.
 - Tests: plain-English money guard attack cases, self-healing tests, and release-gate tests with a fake `gh`.
+- Optional `reality-lens-mods` plugin (`mods/reality-lens-mods`) for Claude Code: status band, agreement-streak Challenge Pass, scam alert, daily 4-hour toast and the `/claims` panel, with unit, attack-case and drawing tests. Listed as a second plugin in the marketplace so it stays opt-in.
 
 ### Changed
 - Release script and tag workflow create draft releases only; publishing needs `PUBLISH=1` from a person (with an asset check) or the GitHub Publish button. Already-public releases are not overwritten.
