@@ -32,7 +32,7 @@ ZIP_NAME="navigating-ai-reality-plugin-${TAG}.zip"
 PYTHONDONTWRITEBYTECODE=1 python3 -B skills/navigating-ai-reality/scripts/validate_production_plugin.py
 rm -f "${ZIP_NAME}"
 zip -r "${ZIP_NAME}" \
-  .claude-plugin .claude commands skills agents hooks output-styles companion-deliverables \
+  .claude-plugin .claude access commands skills agents hooks output-styles companion-deliverables \
   reality_lens_http_app.py Dockerfile .dockerignore render.yaml scripts \
   .mcp.json .env.example install.sh requirements.txt LICENSE README.md CHANGELOG.md
 unzip -t "${ZIP_NAME}"
