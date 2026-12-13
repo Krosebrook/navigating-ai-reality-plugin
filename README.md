@@ -1,5 +1,20 @@
 # Loxihart Beacon · Civic Compass
 
+## Choose your interface
+
+| Interface | Where you work | First step |
+| --- | --- | --- |
+| [GUI guide](access/GUI.md) | Web browser, desktop app, mobile app or IDE panel | Review a claim using the written checklist. |
+| [CLI guide](access/CLI.md) | Local terminal, IDE terminal or remote shell | Use Claude Code for the plugin, hooks and optional mod. |
+
+A configured remote HTTP MCP service runs on its server. A local stdio process runs where the host launches it. Neither transport installs the Claude Code mod or money approval hook in another client.
+
+## First use
+
+Urgent protection comes first. The doctor command does not require a questionnaire. The separate Claude mod can retain daily activity totals. Session checks and money approval hooks are unchanged and do not travel with a text skill.
+
+Try “Set this up for my workflow” with a specific task. Answer only what matters, say “skip” for a generic draft, or “reset setup” to start over. Answers stay in the task instructions. Host chat retention still applies. No automatic account sync or profile storage.
+
 > **Loxihart Suite:** `Loxihart Beacon` (`loxihart-beacon`) · **Architectural Role:** Civic Compass · **Lexicon:** *Beacon*
 > **Purpose:** Production Claude plugin, stateless MCP 2025.11 server, deterministic hooks, and citizen safety suite.
 
@@ -40,7 +55,7 @@ This repository includes `reality_lens_http_app.py` (fail-closed Bearer auth, ex
 
 ---
 
-## 2. Local Claude Code Plugin Installation (`stdio`)
+## 2. Local Claude Code CLI plugin installation (`stdio`)
 
 Install from this repo's own marketplace (Claude Code 2.1.275 or later):
 
