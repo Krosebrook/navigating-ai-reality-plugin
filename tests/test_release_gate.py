@@ -8,6 +8,7 @@ import os
 import shutil
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -15,8 +16,8 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 
 pytestmark = pytest.mark.skipif(
-    shutil.which("zip") is None or shutil.which("unzip") is None or shutil.which("git") is None,
-    reason="needs git, zip and unzip",
+    shutil.which("unzip") is None or shutil.which("git") is None,
+    reason="needs git and unzip",
 )
 
 FAKE_GH = r'''#!/usr/bin/env python3
@@ -84,8 +85,22 @@ def _run(repo, env):
 
 def test_first_run_makes_a_draft_and_does_not_publish(tmp_path):
     repo, env, state = _setup(tmp_path)
+    for rel in (".claude/memories/private.md", "scripts/__pycache__/local.pyc", "scripts/local.txt"):
+        path = repo / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("local only")
     proc = _run(repo, env)
     assert proc.returncode == 0, proc.stderr + proc.stdout
+    with zipfile.ZipFile(next(repo.glob("navigating-ai-reality-plugin-*.zip"))) as archive:
+        names = set(archive.namelist())
+        assert ".claude/memories/private.md" not in names
+        assert "scripts/local.txt" not in names
+        assert not any(name.endswith(".pyc") for name in names)
+        marketplace = json.loads(archive.read(".claude-plugin/marketplace.json"))
+        for plugin in marketplace["plugins"]:
+            manifest = Path(plugin["source"]) / ".claude-plugin/plugin.json"
+            assert json.loads(archive.read(manifest.as_posix()))["name"] == plugin["name"]
+        assert "mods/reality-lens-mods/hooks/register.js" in names
     data = json.loads(state.read_text())
     assert data["release"]["draft"] is True
     assert not any(c[:2] == ["release", "edit"] for c in data["calls"])

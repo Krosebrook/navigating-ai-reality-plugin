@@ -22,11 +22,13 @@ cfg = Path(sys.argv[1])
 srv = str(Path(sys.argv[2]).resolve())
 data = {"mcpServers": {}}
 if cfg.exists():
-    shutil.copy2(cfg, cfg.with_suffix(".json.bak"))
     try:
-        data = json.loads(cfg.read_text())
-    except Exception:
-        data = {"mcpServers": {}}
+        data = json.loads(cfg.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        sys.exit(f"Cannot read {cfg} ({exc}). Fix the file and retry. No settings were changed.")
+    if not isinstance(data, dict) or not isinstance(data.get("mcpServers", {}), dict):
+        sys.exit(f"Expected JSON objects for the config and mcpServers in {cfg}. No settings were changed.")
+    shutil.copy2(cfg, cfg.with_suffix(".json.bak"))
 data.setdefault("mcpServers", {})["reality_lens"] = {
     "command": "python3",
     "args": ["-B", srv],

@@ -49,11 +49,12 @@ Install from this repo's own marketplace (Claude Code 2.1.275 or later):
 /plugin install navigating-ai-reality-plugin@navigating-ai-reality
 ```
 
-Or clone and run the installer:
+To register the MCP server with Claude Desktop, install the dependencies and run the installer:
 
 ```bash
 git clone https://github.com/Krosebrook/navigating-ai-reality-plugin.git
 cd navigating-ai-reality-plugin
+python3 -m pip install -r requirements.txt
 ./install.sh
 ```
 
@@ -118,9 +119,10 @@ Nothing leaves your computer and no model is called. Claim text stays in the ses
 ## 4. Run the 12-Gate Deterministic Validator & Security Test Suite
 
 ```bash
-PYTHONDONTWRITEBYTECODE=1 python3 -B skills/navigating-ai-reality/scripts/validate_production_plugin.py
-pip install -r requirements-dev.txt
-PYTHONDONTWRITEBYTECODE=1 python3 -B -m pytest -v
+python3 -m pip install -r requirements.txt -r requirements-dev.txt
+python3 -B skills/navigating-ai-reality/scripts/validate_production_plugin.py
+python3 -B -m pytest -q
+python3 -B scripts/doctor.py
 ```
 
 ## License
