@@ -17,7 +17,9 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import venv
+from concurrent.futures import ThreadPoolExecutor, TimeoutError
 from datetime import date, datetime
 from pathlib import Path
 
@@ -102,8 +104,20 @@ def check_runtime(r: Report, data_dir: str | None) -> str | None:
     return python
 
 
-def check_server(r: Report, python: str) -> None:
-    server = SKILL_DIR / "scripts" / "reality_lens_mcp_server.py"
+def read_result(stream, request_id: int) -> dict:
+    for line in stream:
+        try:
+            msg = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(msg, dict) and msg.get("id") == request_id:
+            if not isinstance(msg.get("result"), dict):
+                raise ValueError(msg.get("error", "missing result"))
+            return msg["result"]
+    raise EOFError
+
+
+def list_tools(proc: subprocess.Popen) -> list:
     messages = [
         {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
             "protocolVersion": "2025-06-18", "capabilities": {},
@@ -111,30 +125,49 @@ def check_server(r: Report, python: str) -> None:
         {"jsonrpc": "2.0", "method": "notifications/initialized"},
         {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
     ]
-    payload = "".join(json.dumps(m) + "\n" for m in messages)
+    # Wait for initialization before notifying the server. Closing stdin early
+    # can cancel in-flight requests, so keep it open until tools/list replies.
+    for message in messages:
+        proc.stdin.write(json.dumps(message) + "\n")
+        proc.stdin.flush()
+        if "id" in message:
+            result = read_result(proc.stdout, message["id"])
+    return result.get("tools", [])
+
+
+def check_server(r: Report, python: str) -> None:
+    server = SKILL_DIR / "scripts" / "reality_lens_mcp_server.py"
     try:
-        proc = subprocess.run(
-            [python, "-B", str(server)], input=payload, capture_output=True, text=True, timeout=20,
-        )
-    except subprocess.TimeoutExpired:
-        r.bad("The MCP server did not answer within 20 seconds.")
-        return
+        # Redirect stderr so startup logs cannot block the protocol exchange.
+        with tempfile.TemporaryFile(mode="w+t") as errors, subprocess.Popen(
+            [python, "-B", str(server)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            stderr=errors, text=True,
+        ) as proc, ThreadPoolExecutor(max_workers=1) as worker:
+            try:
+                tools = worker.submit(list_tools, proc).result(timeout=20)
+            except TimeoutError:
+                proc.kill()
+                proc.wait()
+                r.bad("The MCP server did not answer within 20 seconds.")
+                return
+            except (EOFError, BrokenPipeError):
+                errors.seek(0)
+                tail = (errors.read().strip().splitlines() or ["no output"])[-1].strip()
+                r.bad(f"The MCP server started but did not list its tools ({tail}).")
+                return
+            finally:
+                if proc.poll() is None:
+                    try:
+                        proc.communicate(timeout=2)
+                    except subprocess.TimeoutExpired:
+                        proc.kill()
     except OSError as exc:
         r.bad(f"Could not start the MCP server ({exc}).")
         return
-    out, err = proc.stdout, proc.stderr
-    tools = None
-    for line in out.splitlines():
-        try:
-            msg = json.loads(line)
-        except ValueError:
-            continue
-        if msg.get("id") == 2:
-            tools = msg.get("result", {}).get("tools", [])
-    if tools is None:
-        tail = (err.strip().splitlines() or ["no output"])[-1]
-        r.bad(f"The MCP server started but did not list its tools ({tail}).")
-    elif len(tools) != EXPECTED_TOOLS:
+    except ValueError as exc:
+        r.bad(f"Invalid MCP response ({exc}).")
+        return
+    if len(tools) != EXPECTED_TOOLS:
         r.bad(f"The MCP server lists {len(tools)} tools; {EXPECTED_TOOLS} were expected.")
     else:
         r.good(f"MCP server answers and lists all {EXPECTED_TOOLS} tools")

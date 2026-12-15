@@ -67,3 +67,41 @@ def test_doctor_refuses_the_shared_data_folder_and_other_plugins_folders(tmp_pat
                               capture_output=True, text=True, timeout=60)
         assert proc.returncode == 2, target
         assert not (target / "venv").exists()
+
+
+def test_doctor_waits_for_initialization_and_keeps_stdin_open(tmp_path, monkeypatch):
+    from scripts import doctor
+
+    monkeypatch.setattr(doctor, "SKILL_DIR", tmp_path)
+    server = tmp_path / "scripts" / SERVER.name
+    server.parent.mkdir()
+    server.write_text("""
+import json, queue, sys, threading
+
+requests = queue.Queue()
+def read_requests():
+    for line in sys.stdin:
+        requests.put(json.loads(line))
+    requests.put(None)  # EOF
+
+def expect_open_and_idle():
+    try:
+        message = requests.get(timeout=0.1)
+    except queue.Empty:
+        return
+    raise AssertionError(f"Premature request or EOF: {message}")
+
+threading.Thread(target=read_requests, daemon=True).start()
+assert requests.get()["method"] == "initialize"
+expect_open_and_idle()
+print(json.dumps({"jsonrpc": "2.0", "id": 1, "result": {}}), flush=True)
+assert requests.get()["method"] == "notifications/initialized"
+assert requests.get()["method"] == "tools/list"
+expect_open_and_idle()
+print(json.dumps({"jsonrpc": "2.0", "id": 2, "result": {"tools": [{}] * 11}}), flush=True)
+assert requests.get() is None
+""", encoding="utf-8")
+    report = doctor.Report()
+    doctor.check_server(report, sys.executable)
+    assert not report.problems
+    assert report.ok
