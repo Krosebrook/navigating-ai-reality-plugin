@@ -1,7 +1,7 @@
 # 7-Pillar Extended Mind Architecture, IOED+ & ACTOR Protocol
 
 ## 1. The Extended Mind Thesis & 7-Pillar Cognitive Prosthetic
-Grounded in Andy Clark and David Chalmers' Extended Mind Thesis (1998) and Kyle Rosebrook's Workplace Systems Analysis ([The Extended Mind Doc](https://docs.google.com/document/d/1YMRZeI8BUN-pXQo3LAJxvUWFqgk_ccmqUWoprtOMFKQ); [The Reliability Gap](https://drive.google.com/file/d/17sjh5svdtf6xe5sPA4FGweSDLBvr_iye)):
+Grounded in Andy Clark and David Chalmers' Extended Mind Thesis (1998) and Kyle Rosebrook's Workplace Systems Analysis ("The Extended Mind Doc" and "The Reliability Gap", private sources, not linked):
 - **Core Axiom:** Cognitive Capability != Cognitive Reliability. A worker can have 99th-percentile diagnostic speed and 12th-percentile biological recall under interruption.
 - **The 7 Pillars:**
   1. **Capture:** Log timestamps and raw events as they happen (eliminate retrospective memory).
@@ -15,7 +15,7 @@ Grounded in Andy Clark and David Chalmers' Extended Mind Thesis (1998) and Kyle 
 ## 2. Puncturing the Illusion of Explanatory Depth (IOED+)
 - **Empirical Evidence:** Rozenblit & Keil (2002), [Chromik et al. (2021)](https://www.medien.ifi.lmu.de/pubdb/publications/pub/chromik2021iui/chromik2021iui.pdf), and [eScholarship ChatGPT IOED Research](https://escholarship.org/content/qt2m38s5xm/qt2m38s5xm_noSplash_5f8e687430eb3ee1aa9d724fb815943c.pdf) prove that non-technical users systematically overestimate their understanding of complex systems when given tidy local explanations or AI summaries.
 - **Magnitude:** When required to write a step-by-step causal explanation, **48% (moderated) to 67% (unmoderated)** of non-technical participants drop their self-rated understanding.
-- **The "Second Why" Forcing Function ([Case File KR-002](https://drive.google.com/file/d/1BOq522tdKMhAacoI1ZMew-vecQLgoXvc/view?usp=drivesdk)):** Never stop at borrowed jargon. Ask: *What is the first principle underneath? Where does this explanation break? What would falsify it?*
+- **The "Second Why" Forcing Function (Case File KR-002, private source, not linked):** Never stop at borrowed jargon. Ask: *What is the first principle underneath? Where does this explanation break? What would falsify it?*
 
 ## 3. The 5-Step ACTOR Self-Education Framework
 From [How To Become Dangerously Self-Educated (with AI)](https://www.youtube.com/watch?v=VeU6gScy92s):
