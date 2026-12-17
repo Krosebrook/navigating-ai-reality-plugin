@@ -1,6 +1,6 @@
 # 7-Pillar Extended Mind Session Resume Card
 
-Use this portable Markdown card so phone calls, context switches, or cloud outages never wipe out your working memory ([The Extended Mind Doc](https://docs.google.com/document/d/1YMRZeI8BUN-pXQo3LAJxvUWFqgk_ccmqUWoprtOMFKQ)):
+Use this portable Markdown card so phone calls, context switches, or cloud outages never wipe out your working memory ("The Extended Mind Doc", private source, not linked):
 
 | Pillar | Field | Entry |
 | :--- | :--- | :--- |

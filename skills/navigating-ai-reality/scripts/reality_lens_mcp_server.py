@@ -390,8 +390,8 @@ async def reality_lens_build_scaffold(task_or_struggle: str, interruption_level:
                 f"- **Closure Gate:** `[ ] Numbers  [ ] Primary URLs  [ ] Counterexample`"
             ),
             "sources": [
-                "https://docs.google.com/document/d/1YMRZeI8BUN-pXQo3LAJxvUWFqgk_ccmqUWoprtOMFKQ",
-                "https://drive.google.com/file/d/17sjh5svdtf6xe5sPA4FGweSDLBvr_iye"
+                "The Extended Mind Doc (private source, not linked)",
+                "The Reliability Gap (private source, not linked)"
             ]
         }
     except Exception as exc:
@@ -412,7 +412,7 @@ async def reality_lens_puncture_ioed(topic: str, user_explanation_attempt: str =
                 "verdict": "PASS: Step-by-step causal mechanism articulated." if has_causal_depth else "IOED+ TRIGGERED: Surface labels repeated without causal mechanism (48%-67% drop).",
                 "sources": [
                     "https://www.medien.ifi.lmu.de/pubdb/publications/pub/chromik2021iui/chromik2021iui.pdf",
-                    "https://drive.google.com/file/d/1BOq522tdKMhAacoI1ZMew-vecQLgoXvc/view?usp=drivesdk",
+                    "Case File KR-002: Theory of Explanatory Depth (private source, not linked)",
                     "https://www.youtube.com/watch?v=VeU6gScy92s"
                 ]
             }
