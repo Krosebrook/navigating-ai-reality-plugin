@@ -105,3 +105,35 @@ assert requests.get() is None
     doctor.check_server(report, sys.executable)
     assert not report.problems
     assert report.ok
+
+
+def test_doctor_names_how_the_server_stopped_and_shows_its_real_log(tmp_path, monkeypatch):
+    """A server that exits before answering tools/list must not be reported with a blank reason.
+
+    This mirrors the CI failure where the only "reason" shown was the wrapped
+    tail of a startup log line, padded with spaces.
+    """
+    from scripts import doctor
+
+    monkeypatch.setattr(doctor, "SKILL_DIR", tmp_path)
+    server = tmp_path / "scripts" / SERVER.name
+    server.parent.mkdir()
+    server.write_text("""
+import json, sys
+sys.stderr.write("[12/14/26 20:46:41] INFO     Starting MCP server 'reality_lens' transport.py:295\\n")
+sys.stderr.write("                             with transport 'stdio'                             \\n")
+sys.stderr.flush()
+line = sys.stdin.readline()
+assert json.loads(line)["method"] == "initialize"
+print(json.dumps({"jsonrpc": "2.0", "id": 1, "result": {}}), flush=True)
+sys.exit(3)
+""", encoding="utf-8")
+    report = doctor.Report()
+    doctor.check_server(report, sys.executable)
+    assert len(report.problems) == 1
+    problem = report.problems[0]
+    assert "exited with code 3" in problem
+    assert "EOFError" in problem
+    assert "Starting MCP server 'reality_lens'" in problem
+    assert "with transport 'stdio'" in problem
+    assert "  " not in problem, problem  # padding from wrapped log lines is collapsed
