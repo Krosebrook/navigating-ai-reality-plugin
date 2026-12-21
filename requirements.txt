@@ -1,4 +1,4 @@
 mcp>=2.3.0
-fastmcp>=4.2.9
+fastmcp>=4.2.10
 pydantic>=2.14.4
 uvicorn[standard]>=0.56.0
