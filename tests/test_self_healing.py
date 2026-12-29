@@ -126,6 +126,10 @@ sys.stderr.flush()
 line = sys.stdin.readline()
 assert json.loads(line)["method"] == "initialize"
 print(json.dumps({"jsonrpc": "2.0", "id": 1, "result": {}}), flush=True)
+# Read the rest of the handshake first, so the client is waiting on a reply
+# (EOF) rather than writing into a closed pipe when the server exits.
+assert json.loads(sys.stdin.readline())["method"] == "notifications/initialized"
+assert json.loads(sys.stdin.readline())["method"] == "tools/list"
 sys.exit(3)
 """, encoding="utf-8")
     report = doctor.Report()
