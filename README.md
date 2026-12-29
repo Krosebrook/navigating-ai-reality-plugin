@@ -38,15 +38,16 @@ This repository includes `reality_lens_http_app.py` (fail-closed Bearer auth, ex
    ```
 3. **Verify Health Endpoint**:
    ```bash
-   curl -s https://reality-lens-mcp.onrender.com/health
+   curl -s https://YOUR-SERVICE-HOST/health
    ```
-4. **Register in Any Streamable HTTP MCP Client**:
+   Replace `YOUR-SERVICE-HOST` with the host of the service **you** deployed in step 1 or 2 (for example `my-reality-lens.onrender.com`). Never point this at a server you do not run: it receives your token and everything you paste.
+4. **Register in Any Streamable HTTP MCP Client** (same `YOUR-SERVICE-HOST`):
    ```json
    {
      "mcpServers": {
        "reality_lens_remote": {
          "type": "http",
-         "url": "https://reality-lens-mcp.onrender.com/mcp",
+         "url": "https://YOUR-SERVICE-HOST/mcp",
          "headers": {
            "Authorization": "Bearer YOUR_REALITY_LENS_BEARER_TOKEN"
          }
