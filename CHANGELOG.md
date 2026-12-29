@@ -22,6 +22,9 @@ All notable changes to `navigating-ai-reality-plugin` (`Loxihart Beacon · Civic
 ### Removed
 - Project-level `.claude/settings.json` hooks (prompt reminder, no-op Stop hook, and the old countersign hook that trusted model-supplied approval flags). Both copies of `pre_tool_use_countersign.py` are now a deprecated alias that runs the money guard; the prompt and Stop hook files remain in the tree, unwired, pending a cleanup decision.
 
+### Fixed
+- The doctor now says how the MCP server stopped (exit code, or still running) and shows its last log lines with wrapping removed, instead of a padded fragment such as "(with transport 'stdio')" that read like a blank error.
+
 ## [3.0.1] - 2026-12-10
 
 ### Added
