@@ -137,3 +137,40 @@ sys.exit(3)
     assert "Starting MCP server 'reality_lens'" in problem
     assert "with transport 'stdio'" in problem
     assert "  " not in problem, problem  # padding from wrapped log lines is collapsed
+
+
+def test_doctor_never_reports_a_blank_reason_for_an_invalid_response(monkeypatch):
+    """An error with no text still gets a readable reason, not an empty pair of brackets."""
+    from scripts import doctor
+
+    def raise_blank(proc):
+        raise ValueError()
+
+    monkeypatch.setattr(doctor, "list_tools", raise_blank)
+    report = doctor.Report()
+    doctor.check_server(report, sys.executable)
+    assert report.problems == ["Invalid MCP response (ValueError: no message)."]
+
+
+def test_server_log_tail_keeps_a_wrapped_record_whole_and_the_end_of_a_long_log():
+    import io
+    from scripts import doctor
+
+    wrapped = io.StringIO(
+        "[12/29/26 01:00:00] INFO     Unrelated earlier line\n"
+        "[12/29/26 01:00:01] ERROR    Could not load the reference index\n"
+        "                             because the file\n"
+        "                             references/index.json\n"
+        "                             is missing                         \n"
+    )
+    tail = doctor.server_log_tail(wrapped)
+    assert ("ERROR Could not load the reference index because the file "
+            "references/index.json is missing") in tail
+    assert "  " not in tail
+
+    traceback_lines = ["Traceback (most recent call last):"]
+    traceback_lines += [f'  File "/srv/module_{i}.py", line {i}, in step_{i}' for i in range(200)]
+    traceback_lines.append("RuntimeError: the real reason")
+    tail = doctor.server_log_tail(io.StringIO("\n".join(traceback_lines) + "\n"))
+    assert tail.endswith("RuntimeError: the real reason")
+    assert len(tail) <= 600
