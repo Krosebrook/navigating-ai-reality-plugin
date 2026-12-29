@@ -32,7 +32,7 @@ ZIP_NAME="navigating-ai-reality-plugin-${TAG}.zip"
 PYTHONDONTWRITEBYTECODE=1 python3 -B skills/navigating-ai-reality/scripts/validate_production_plugin.py
 rm -f "${ZIP_NAME}"
 zip -r "${ZIP_NAME}" \
-  .claude-plugin .claude commands skills companion-deliverables \
+  .claude-plugin .claude access commands skills agents hooks output-styles companion-deliverables \
   reality_lens_http_app.py Dockerfile .dockerignore render.yaml scripts \
   .mcp.json .env.example install.sh requirements.txt LICENSE README.md CHANGELOG.md
 unzip -t "${ZIP_NAME}"
@@ -50,15 +50,23 @@ else
   fi
 fi
 
-gh release upload "${TAG}" \
-  "${ZIP_NAME}" \
-  companion-deliverables/claude_reality_lens_plugin.html \
-  companion-deliverables/reality_lens_citizen_field_guide.md \
-  companion-deliverables/reality_lens_companion_workbook.csv \
-  companion-deliverables/reality_lens_prompt_and_template_pack.md \
-  --repo "${REPO}" \
-  --clobber
+gh release upload "${TAG}" "${ASSETS[@]}" --repo "${REPO}" --clobber
+
+if [[ "${IS_DRAFT}" != "true" ]]; then
+  printf 'Replaced the files on public release %s because ALLOW_PUBLISHED_UPDATE=1 was set.\n' "${TAG}"
+  exit 0
+fi
 
 if [[ "${SHOULD_PUBLISH}" -eq 1 ]]; then
   gh release edit "${TAG}" --draft=false --repo "${REPO}"
 fi
+
+EXPECTED_NAMES="$(for a in "${ASSETS[@]}"; do basename "${a}"; done | sort)"
+ACTUAL_NAMES="$(gh release view "${TAG}" --repo "${REPO}" --json assets --jq '.assets[].name' | sort)"
+if [[ "${EXPECTED_NAMES}" != "${ACTUAL_NAMES}" ]]; then
+  printf 'Error: draft %s holds files other than the expected ones; not publishing.\nExpected:\n%s\nFound:\n%s\n' "${TAG}" "${EXPECTED_NAMES}" "${ACTUAL_NAMES}" >&2
+  exit 1
+fi
+
+gh release edit "${TAG}" --draft=false --repo "${REPO}"
+printf 'Published %s after a person set PUBLISH=1.\n' "${TAG}"

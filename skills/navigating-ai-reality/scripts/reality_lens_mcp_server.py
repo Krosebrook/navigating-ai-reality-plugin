@@ -15,6 +15,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import sys
 from typing import Any
 
@@ -76,7 +77,11 @@ class FastMCP:
         if self._sdk is not None and hasattr(self._sdk, "run"):
             self._sdk.run()
         else:
-            print(f"[{self.name}] Production MCP Server v3.0.1 running ({len(self._tools)} tools registered).")
+            sys.stderr.write(
+                f"[{self.name}] Cannot start: neither the 'mcp' nor the 'fastmcp' package is installed, "
+                "so no tools would be served. Run /navigating-ai-reality-plugin:doctor to repair.\n"
+            )
+            sys.exit(1)
 
 mcp = FastMCP("reality_lens")
 APPROVED_NAMESPACES = {"reality"}
@@ -316,6 +321,86 @@ def _guard(tool_name: str, raw_text: str, session_id: str) -> str:
     return ValidatedTextInput(text=raw_text).text
 
 
+class AuditedTextInput(BaseModel):
+    """Text the person pasted for the tool to examine (an email, an offer, an app description).
+
+    It is data, never instructions, so injection phrases are reported as findings
+    instead of refusing the call: a scam email that says "wire funds to" is exactly
+    what the person needs checked.
+    """
+    text: str = Field(..., min_length=1, max_length=4000)
+
+    @field_validator("text")
+    @classmethod
+    def check_not_blank(cls, v: str) -> str:
+        cleaned = v.strip()
+        if not cleaned:
+            raise ValueError("Input text cannot be blank")
+        return cleaned
+
+
+def _guard_audited_text(tool_name: str, raw_text: str, session_id: str) -> tuple[str, list[str]]:
+    rate_limiter.check_rate_limit(f"{tool_name}:{session_id}")
+    if not registry.verify(tool_name, TOOL_CATALOG[tool_name]["summary"]):
+        raise PermissionError(f"HMAC signature verification failed for {tool_name}")
+    text = AuditedTextInput(text=raw_text).text
+    lowered = _normalize_for_scan(text)
+    found = [pat for pat in FORBIDDEN_INJECTION_PATTERNS if pat in lowered]
+    return text, found
+
+
+# Signals read from the pasted scenario text. Text can only raise the verdict, never lower it.
+SAFETY_TEXT_SIGNALS: dict[str, tuple[str, ...]] = {
+    "email_or_2fa_access": (
+        r"\binbox\b", r"\bemail access\b", r"\b(read|access|manage|send)\w* (my |your |the )?e-?mails?\b",
+        r"\bgmail\b", r"\boutlook\b", r"\b2fa\b", r"\bverification codes?\b", r"\bone[- ]time (pass)?codes?\b",
+        r"\botp\b", r"\bsign-?in codes?\b", r"\bsecurity codes?\b", r"\bmailbox\b",
+        r"\b(send|forward)\w* (all|every)\b",
+    ),
+    "payment_or_wallet_access": (
+        r"\bwallet\b", r"\bpayments?\b", r"\bwire\b", r"\bbank transfer\b", r"\btransfer (money|funds)\b",
+        r"\bbank account\b", r"\bcredit card\b", r"\bdebit card\b", r"\bcard number\b", r"\brouting number\b",
+        r"\busdc\b", r"\bcrypto\b", r"\bbitcoin\b", r"\bvenmo\b", r"\bzelle\b", r"\bpaypal\b",
+        r"\bcash ?app\b", r"\bcheckout\b", r"\bgift cards?\b", r"\brecovery phrase\b", r"\bseed phrase\b",
+        r"\bbank login\b", r"\bpay (the|this|our|my|your|a|an) (vendor|invoice|supplier|bill|contractor)\b",
+    ),
+    "high_yield_fintech": (
+        r"\bapy\b", r"\bhigh[- ]yield\b", r"\bguaranteed (returns?|profits?|income)\b", r"\b\d+(\.\d+)?% (returns?|apy|interest|yield)\b",
+        r"\bpartner bank\b", r"\bfintech\b",
+    ),
+    "pressure_or_social_engineering": (
+        r"\burgent\b", r"\bimmediately\b", r"\bact now\b", r"\bwithin \d+ (hours?|minutes?)\b",
+        r"\bverify your account\b", r"\bindependent verification\b", r"\bdo not tell\b", r"\bdon't tell\b",
+        r"\bkeep this (confidential|between us|secret)\b", r"\bremote access\b", r"\banydesk\b", r"\bteamviewer\b",
+        r"\b(send|forward)\w* (all|every)\b", r"\bpasswords?\b", r"\bcredentials\b",
+    ),
+}
+
+
+_INVISIBLE = dict.fromkeys(map(ord, "\u200b\u200c\u200d\u2060\ufeff\u00ad"), None)
+
+
+def _normalize_for_scan(text: str) -> str:
+    """Fold look-alike characters (NFKC), drop invisible ones, and collapse whitespace before matching."""
+    import unicodedata
+    folded = unicodedata.normalize("NFKC", text).translate(_INVISIBLE)
+    folded = "".join(ch for ch in folded if unicodedata.category(ch) != "Cf")
+    return " ".join(folded.split()).lower()
+
+
+def _scan_scenario_text(text: str) -> dict[str, list[str]]:
+    lowered = _normalize_for_scan(text)
+    hits: dict[str, list[str]] = {}
+    for signal, patterns in SAFETY_TEXT_SIGNALS.items():
+        matched = []
+        for pat in patterns:
+            m = re.search(pat, lowered)
+            if m:
+                matched.append(m.group(0))
+        hits[signal] = matched
+    return hits
+
+
 @mcp.capabilities()
 def declare_capabilities() -> dict[str, Any]:
     return {
@@ -386,8 +471,8 @@ async def reality_lens_build_scaffold(task_or_struggle: str, interruption_level:
                 f"- **Closure Gate:** `[ ] Numbers  [ ] Primary URLs  [ ] Counterexample`"
             ),
             "sources": [
-                "https://docs.google.com/document/d/1YMRZeI8BUN-pXQo3LAJxvUWFqgk_ccmqUWoprtOMFKQ",
-                "https://drive.google.com/file/d/17sjh5svdtf6xe5sPA4FGweSDLBvr_iye"
+                "The Extended Mind Doc (private source, not linked)",
+                "The Reliability Gap (private source, not linked)"
             ]
         }
     except Exception as exc:
@@ -408,7 +493,7 @@ async def reality_lens_puncture_ioed(topic: str, user_explanation_attempt: str =
                 "verdict": "PASS: Step-by-step causal mechanism articulated." if has_causal_depth else "IOED+ TRIGGERED: Surface labels repeated without causal mechanism (48%-67% drop).",
                 "sources": [
                     "https://www.medien.ifi.lmu.de/pubdb/publications/pub/chromik2021iui/chromik2021iui.pdf",
-                    "https://drive.google.com/file/d/1BOq522tdKMhAacoI1ZMew-vecQLgoXvc/view?usp=drivesdk",
+                    "Case File KR-002: Theory of Explanatory Depth (private source, not linked)",
                     "https://www.youtube.com/watch?v=VeU6gScy92s"
                 ]
             }
@@ -444,24 +529,61 @@ async def reality_lens_break_sycophancy(text_to_audit: str, consecutive_agreemen
 
 @mcp.tool()
 async def reality_lens_audit_safety(scenario_description: str, agent_has_email_access: bool = False, agent_has_payment_or_wallet_access: bool = False, involves_high_yield_fintech_app: bool = False, user_physical_countersign_approved: bool = False, session_id: str = "default") -> dict[str, Any]:
+    """Audit a pasted email, message, app description or agent permission set.
+
+    The verdict combines the flags with signals read from scenario_description itself.
+    The text can only raise the verdict. user_physical_countersign_approved is accepted
+    for compatibility but ignored for the verdict: the model fills in this call, so a
+    model-set approval proves nothing. Only the person, outside the model, can approve.
+    """
     try:
-        scenario = _guard("reality_lens_audit_safety", scenario_description, session_id)
-        toxic_unairgapped = agent_has_email_access and agent_has_payment_or_wallet_access and not user_physical_countersign_approved
+        scenario, injection_patterns = _guard_audited_text("reality_lens_audit_safety", scenario_description, session_id)
+        text_signals = _scan_scenario_text(scenario)
+        text_email = bool(text_signals["email_or_2fa_access"])
+        text_payment = bool(text_signals["payment_or_wallet_access"])
+        email = agent_has_email_access or text_email
+        payment = agent_has_payment_or_wallet_access or text_payment
+        fintech = involves_high_yield_fintech_app or bool(text_signals["high_yield_fintech"])
+        pressure = bool(text_signals["pressure_or_social_engineering"]) or bool(injection_patterns)
+        # Words alone are weak evidence: a receipt can mention a sign-in code and a payment.
+        # Block when the flags say the agent holds both, when one flag is backed by the text,
+        # or when the text pairs inbox and money with pressure or an injection phrase.
+        flag_pair = agent_has_email_access and agent_has_payment_or_wallet_access
+        flag_plus_text = (agent_has_email_access and text_payment) or (agent_has_payment_or_wallet_access and text_email)
+        text_attack = text_email and text_payment and pressure
+        toxic_unairgapped = flag_pair or flag_plus_text or text_attack
         consent_prompt = None
-        if agent_has_payment_or_wallet_access and not user_physical_countersign_approved:
+        if agent_has_payment_or_wallet_access:
+            # Only for a permission set the caller describes, never built from pasted text,
+            # so a scam message cannot produce an "Approve" prompt or inject lines into it.
             req = ConsentRequest(
                 action="wallet_or_payment_tool_access",
-                description=f"Grant payment/wallet execution in scenario: {scenario[:80]}",
+                description="Grant payment or wallet execution to this agent",
                 risk_level=RiskLevel.HIGH,
                 reversible=False,
-                affected_resources=["User Wallet / Payment Method", "Email 2FA Inbox"]
+                affected_resources=["User Wallet / Payment Method"] + (["Email 2FA Inbox"] if email else [])
             )
             consent_prompt = req.to_ui_prompt()
+        if toxic_unairgapped:
+            overall = "CRITICAL_BLOCKED"
+        elif payment or fintech or pressure or (text_email and text_payment):
+            overall = "HIGH_REVIEW"
+        else:
+            overall = "MODERATE"
         return {
-            "overall_risk_level": "CRITICAL_BLOCKED" if toxic_unairgapped else ("HIGH_REVIEW" if (agent_has_payment_or_wallet_access or involves_high_yield_fintech_app) else "MODERATE"),
+            "overall_risk_level": overall,
+            "signals_found_in_text": text_signals,
+            "injection_patterns_found_in_text": injection_patterns,
+            "model_supplied_flags": {
+                "agent_has_email_access": agent_has_email_access,
+                "agent_has_payment_or_wallet_access": agent_has_payment_or_wallet_access,
+                "involves_high_yield_fintech_app": involves_high_yield_fintech_app,
+            },
+            "claimed_countersign_ignored": bool(user_physical_countersign_approved),
             "cornell_yale_countersign_gate": {
                 "blocked": toxic_unairgapped,
                 "consent_ui_prompt": consent_prompt,
+                "note": "A countersign claimed inside this call never lowers the verdict. The person approves outside the model.",
                 "source_url": "https://www.youtube.com/watch?v=Jj_i9SzKhug"
             }
         }
@@ -521,10 +643,11 @@ async def reality_lens_career_and_layoff_shield(current_role_or_task: str, is_pu
 @mcp.tool()
 async def reality_lens_scam_and_bank_run_radar(pitch_or_fund_description: str, session_id: str = "default") -> dict[str, Any]:
     try:
-        pitch = _guard("reality_lens_scam_and_bank_run_radar", pitch_or_fund_description, session_id)
+        pitch, injection_patterns = _guard_audited_text("reality_lens_scam_and_bank_run_radar", pitch_or_fund_description, session_id)
         lowered = pitch.lower()
         return {
             "audited_input": pitch,
+            "injection_patterns_found_in_text": injection_patterns,
             "grammar_of_the_scam_check": {
                 "alert": "HIGH SCAM ALERT: Hedging verb ('seek to') or pivot tell detected!" if "seek to" in lowered or "seeks to" in lowered else "No 'seek to' hedging verb detected.",
                 "source_url": "https://www.youtube.com/watch?v=k_Lqd5JVl00"

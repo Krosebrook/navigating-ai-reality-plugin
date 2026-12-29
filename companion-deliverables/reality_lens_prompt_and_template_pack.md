@@ -17,7 +17,7 @@ Follow these 4 rules on every consequential response:
 
 ## 2. The `/augment-me` 7-Pillar Extended Mind Resume Card Template
 
-Based on the [Extended Mind & Distributed Cognition Architecture](https://docs.google.com/document/d/1YMRZeI8BUN-pXQo3LAJxvUWFqgk_ccmqUWoprtOMFKQ) and [The Reliability Gap](https://drive.google.com/file/d/17sjh5svdtf6xe5sPA4FGweSDLBvr_iye), use this template so interruptions never wipe out your working memory:
+Based on the "Extended Mind & Distributed Cognition Architecture" and "The Reliability Gap" (private sources, not linked), use this template so interruptions never wipe out your working memory:
 
 | Pillar | Field | Your Entry / Live State |
 | :--- | :--- | :--- |
@@ -31,7 +31,7 @@ Based on the [Extended Mind & Distributed Cognition Architecture](https://docs.g
 
 ## 3. The `/explain-deep` IOED+ ("Second Why") & ACTOR Self-Education Prompt
 
-Based on [Case File KR-002: Theory of Explanatory Depth](https://drive.google.com/file/d/1BOq522tdKMhAacoI1ZMew-vecQLgoXvc/view?usp=drivesdk), [ChatGPT and IOED](https://escholarship.org/content/qt2m38s5xm/qt2m38s5xm_noSplash_5f8e687430eb3ee1aa9d724fb815943c.pdf), and the [ACTOR Framework](https://www.youtube.com/watch?v=VeU6gScy92s):
+Based on "Case File KR-002: Theory of Explanatory Depth" (private source, not linked), [ChatGPT and IOED](https://escholarship.org/content/qt2m38s5xm/qt2m38s5xm_noSplash_5f8e687430eb3ee1aa9d724fb815943c.pdf), and the [ACTOR Framework](https://www.youtube.com/watch?v=VeU6gScy92s):
 
 ```text
 I want to genuinely master [TOPIC / BOOK / DECISION] without falling for the Illusion of Explanatory Depth (IOED).
