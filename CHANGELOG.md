@@ -2,6 +2,11 @@
 
 All notable changes to `navigating-ai-reality-plugin` (`Loxihart Beacon · Civic Compass`) are documented in this file.
 
+## [3.0.2] - 2026-12-29
+
+### Removed
+- Links to private Google Docs and Drive files in five files (two reference files, the resume card template, the MCP server's source lists and the companion prompt pack). Each link is now the document's title marked as a private source, not linked. One link carried a Google account ID.
+
 ## [3.0.1] - 2026-12-10
 
 ### Added

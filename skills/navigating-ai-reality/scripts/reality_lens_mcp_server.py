@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Reality Lens Production MCP Server (v3.0.1 — 39-Notebook Full-Spectrum Citizen Edition)
+Reality Lens Production MCP Server (v3.0.2 — 39-Notebook Full-Spectrum Citizen Edition)
 =======================================================================================
 MCP November 2025 / 2026 Stateless Spec & April 2025 Security Baseline Compliant.
 """
@@ -76,7 +76,7 @@ class FastMCP:
         if self._sdk is not None and hasattr(self._sdk, "run"):
             self._sdk.run()
         else:
-            print(f"[{self.name}] Production MCP Server v3.0.1 running ({len(self._tools)} tools registered).")
+            print(f"[{self.name}] Production MCP Server v3.0.2 running ({len(self._tools)} tools registered).")
 
 mcp = FastMCP("reality_lens")
 APPROVED_NAMESPACES = {"reality"}
@@ -241,7 +241,7 @@ TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "category": "discovery",
         "plain_name": "Discover All 11 Reality Lens Tools",
         "keywords": ["search", "find", "tools", "help", "discover"],
-        "summary": "Progressive tool discovery across all 11 Reality Lens v3.0.1 citizen tools."
+        "summary": "Progressive tool discovery across all 11 Reality Lens v3.0.2 citizen tools."
     },
     "reality_lens_propel_goal": {
         "category": "propulsion",
@@ -386,8 +386,8 @@ async def reality_lens_build_scaffold(task_or_struggle: str, interruption_level:
                 f"- **Closure Gate:** `[ ] Numbers  [ ] Primary URLs  [ ] Counterexample`"
             ),
             "sources": [
-                "https://docs.google.com/document/d/1YMRZeI8BUN-pXQo3LAJxvUWFqgk_ccmqUWoprtOMFKQ",
-                "https://drive.google.com/file/d/17sjh5svdtf6xe5sPA4FGweSDLBvr_iye"
+                "The Extended Mind Doc (private source, not linked)",
+                "The Reliability Gap (private source, not linked)"
             ]
         }
     except Exception as exc:
@@ -408,7 +408,7 @@ async def reality_lens_puncture_ioed(topic: str, user_explanation_attempt: str =
                 "verdict": "PASS: Step-by-step causal mechanism articulated." if has_causal_depth else "IOED+ TRIGGERED: Surface labels repeated without causal mechanism (48%-67% drop).",
                 "sources": [
                     "https://www.medien.ifi.lmu.de/pubdb/publications/pub/chromik2021iui/chromik2021iui.pdf",
-                    "https://drive.google.com/file/d/1BOq522tdKMhAacoI1ZMew-vecQLgoXvc/view?usp=drivesdk",
+                    "Case File KR-002: Theory of Explanatory Depth (private source, not linked)",
                     "https://www.youtube.com/watch?v=VeU6gScy92s"
                 ]
             }
@@ -584,7 +584,7 @@ async def reality_lens_ambition_and_gauntlet_builder(project_or_prompt: str, shi
 
 @mcp.resource("config://reality-lens/manifest")
 def get_manifest_resource() -> str:
-    return json.dumps({"server": "reality_lens", "version": "3.0.1", "notebooks_synthesized": 39, "tools": list(TOOL_CATALOG.keys())}, indent=2)
+    return json.dumps({"server": "reality_lens", "version": "3.0.2", "notebooks_synthesized": 39, "tools": list(TOOL_CATALOG.keys())}, indent=2)
 
 
 if __name__ == "__main__":

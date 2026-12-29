@@ -50,7 +50,7 @@ cd navigating-ai-reality-plugin
 
 ---
 
-## 3. All 8 Citizen Slash Commands & 11 Stateless MCP Tools (`v3.0.1`)
+## 3. All 8 Citizen Slash Commands & 11 Stateless MCP Tools (`v3.0.2`)
 
 | Slash Command | MCP Tool | Purpose |
 | :--- | :--- | :--- |
