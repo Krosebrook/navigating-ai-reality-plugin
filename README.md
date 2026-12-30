@@ -1,29 +1,46 @@
-# Loxihart Beacon · Civic Compass
+# AI Reality Check
 
 [![Build and Release](https://github.com/Krosebrook/navigating-ai-reality-plugin/actions/workflows/build-and-release.yml/badge.svg)](https://github.com/Krosebrook/navigating-ai-reality-plugin/actions/workflows/build-and-release.yml) [![Release](https://img.shields.io/github/v/release/Krosebrook/navigating-ai-reality-plugin?color=026BD2)](https://github.com/Krosebrook/navigating-ai-reality-plugin/releases) [![License: MIT](https://img.shields.io/badge/license-MIT-026BD2)](LICENSE)
 
-> **Not a developer? Using Claude in your browser or desktop app?** Skip the server and terminal setup below. Download the 1-click web skill directly ([navigating-ai-reality-web.zip](https://krosebrook.github.io/downloads/navigating-ai-reality-web.zip)), start from the [7-Day Claude Duet Quick-Start](https://krosebrook.github.io/duet.html), or open the [GUI guide](access/GUI.md).
+A calm, grounded reality check for everyday AI use. It helps you separate what AI actually does well from hype, with zero fear-mongering, and gives you practical tools to protect your money, career, and focus.
 
-## Choose your interface
+## What this helps you do
+
+Most AI advice swings between breathless hype and panic. This toolkit gives you eight plain-English checks you can run anytime you want a straight answer:
+
+- Reality check (`/reality-check`): tell whether an AI answer is solid or just telling you what you want to hear (yes-man sycophancy).
+- Scam check (`/scam-radar`): paste a suspicious email, text, or investment pitch to spot common manipulation patterns before you click or pay.
+- Money and privacy check (`/safety-scan`): catch risky setups where an AI tool can reach both your inbox and your payment accounts.
+- Career planning (`/career-shield`): sort out which parts of your job AI actually changes and where human judgment stays irreplaceable.
+- Focus and burnout check (`/brain-fry-guard`): catch "AI brain fry" from spending too many hours bouncing between prompts, and trim generic filler from your writing.
+- Understand a topic deeply (`/explain-deep`): test whether you truly understand an explanation or just feel like you do because it sounded smooth.
+- Better prompts and workflows (`/augment-me`): turn vague requests into clear steps where you stay in control of the result.
+- Timeline reality check (`/horizon-radar`): grounded look at what AI benchmarks and safety reports actually say today, minus the press-release spin.
+
+## Is this safe and up to date?
+
+- No tracking or hidden accounts: when you use the browser starter file, it is just plain-text instructions you upload into Claude. Nothing phones home, and no extra software is installed.
+- Extra pause before money moves (optional developer plugin): if you use the full Claude Code plugin, a built-in safety check pauses and asks for your explicit approval before any connected tool can touch payments, transfers, or invoices.
+- Current as of December 2026 (`v3.0.1`): built from 39 reviewed research notebooks and checked automatically on every update. You can also run a built-in claim checker to verify any statistic against its primary source.
+
+## How to start (no coding required)
+
+If you use Claude in your web browser or desktop app, you do not need terminal commands or servers:
+
+1. Download the single starter file: [Download the browser starter ZIP](https://krosebrook.github.io/downloads/navigating-ai-reality-web.zip).
+2. Follow the plain-English steps in the [GUI guide](access/GUI.md) or the [7-Day Claude Duet Quick-Start](https://krosebrook.github.io/duet.html).
+3. Start a chat with a real question (like pasting a suspicious message or asking for a reality check on a plan).
+
+## Under the hood (for developers)
+
+For engineers using Claude Code, local `stdio`, or remote Streamable HTTP MCP clients (`2025-11`), full setup instructions, hooks, agents, and test commands are below.
 
 | Interface | Where you work | First step |
 | --- | --- | --- |
 | [GUI guide](access/GUI.md) | Web browser, desktop app, mobile app or IDE panel | Upload the 1-click `.zip` skill or review a claim using the written checklist. |
-| [CLI guide](access/CLI.md) | Local terminal, IDE terminal or remote shell | Use Claude Code for the plugin, hooks and optional mod. |
+| [CLI guide](access/CLI.md) | Local terminal, IDE terminal or remote shell | Use Claude Code for the plugin, hooks, and optional mod. |
 
 A configured remote HTTP MCP service runs on its server. A local stdio process runs where the host launches it. Neither transport installs the Claude Code mod or money approval hook in another client.
-
-## First use
-
-Urgent protection comes first. The doctor command does not require a questionnaire. The separate Claude mod can retain daily activity totals. Session checks and money approval hooks are unchanged and do not travel with a text skill.
-
-Try "Set this up for my workflow" with a specific task. Answer only what matters, say "skip" for a generic draft, or "reset setup" to start over. Answers stay in the task instructions. Host chat retention still applies. No automatic account sync or profile storage.
-
-> Loxihart Suite: `Loxihart Beacon` (`loxihart-beacon`) · Architectural Role: Civic Compass · Lexicon: *Beacon*
-> Purpose: Production Claude plugin, stateless MCP 2025.11 server, deterministic hooks, and citizen safety suite.
-
-Production-grade Claude Code Plugin, AgentSkill, and 11-Tool Stateless MCP Server (supporting both local `stdio` and remote `Streamable HTTP`) synthesized from 39 research notebooks to close the public AI capability-awareness gap while defending against cognitive, financial, career, and cyber threats.
-
 
 ## 1. Connect as a Remote Streamable HTTP MCP Server (Web & IDE Clients)
 
@@ -41,8 +58,8 @@ This repository includes `reality_lens_http_app.py` (fail-closed Bearer auth, ex
    ```bash
    curl -s https://YOUR-SERVICE-HOST/health
    ```
-   Replace `YOUR-SERVICE-HOST` with the host of the service **you** deployed in step 1 or 2 (for example `my-reality-lens.onrender.com`). Never point this at a server you do not run: it receives your token and everything you paste.
-4. **Register in Any Streamable HTTP MCP Client** (same `YOUR-SERVICE-HOST`):
+   Replace `YOUR-SERVICE-HOST` with the host of the service you deployed in step 1 or 2 (for example `my-reality-lens.onrender.com`). Never point this at a server you do not run: it receives your token and everything you paste.
+4. Register in Any Streamable HTTP MCP Client (same `YOUR-SERVICE-HOST`):
    ```json
    {
      "mcpServers": {
@@ -76,7 +93,7 @@ cd navigating-ai-reality-plugin
 ```
 
 
-## 3. All 8 Citizen Slash Commands & 11 Stateless MCP Tools (`v3.0.1`)
+## 3. All 8 Slash Commands & 11 Stateless MCP Tools (`v3.0.1`)
 
 | Slash Command | MCP Tool | Purpose |
 | :--- | :--- | :--- |
@@ -94,11 +111,11 @@ cd navigating-ai-reality-plugin
 
 These parts load automatically when the plugin is installed in Claude Code (terminal, Desktop Code tab).
 
-**Money guard (hook).** Before any tool call that looks like it moves money (payment, transfer, wallet, checkout, invoice, refund, a write to a payment service, a workflow or browser action whose details mention payment, or a shell command that reaches a payment API), Claude Code stops and asks you. Only you can approve it: a flag the model writes into the call, or an environment variable, is ignored. If the hook cannot read a call, or Python is missing, it asks rather than letting it through. It judges one call at a time and a shell command can always hide what it does, so treat it as a second check, not a vault: keep payment keys out of an agent's reach too. Code: `hooks/money_guard.py`.
+Money guard (hook): Before any tool call that looks like it moves money (payment, transfer, wallet, checkout, invoice, refund, a write to a payment service, a workflow or browser action whose details mention payment, or a shell command that reaches a payment API), Claude Code stops and asks you. Only you can approve it: a flag the model writes into the call, or an environment variable, is ignored. If the hook cannot read a call, or Python is missing, it asks rather than letting it through. It judges one call at a time and a shell command can always hide what it does, so treat it as a second check, not a vault: keep payment keys out of an agent's reach too. Code: `hooks/money_guard.py`.
 
-**`/navigating-ai-reality-plugin:doctor` (self-check and repair).** Checks Python, the manifests and files, the server packages, and that the MCP server answers with all 11 tools. If the packages are missing it offers, after you say yes, to build a private Python environment inside the plugin's own data folder and install them there. It changes nothing else. A quiet version runs at session start and speaks up only when something is broken. The MCP server now starts through `scripts/launch_mcp.py`, which uses that private environment when present and stops with a clear message, instead of serving no tools, when packages are missing.
+`/navigating-ai-reality-plugin:doctor` (self-check and repair): Checks Python, the manifests and files, the server packages, and that the MCP server answers with all 11 tools. If the packages are missing it offers, after you say yes, to build a private Python environment inside the plugin's own data folder and install them there. It changes nothing else. A quiet version runs at session start and speaks up only when something is broken. The MCP server now starts through `scripts/launch_mcp.py`, which uses that private environment when present and stops with a clear message, instead of serving no tools, when packages are missing.
 
-**Agents.** Invoke with `@agent-navigating-ai-reality-plugin:<name>` or let Claude pick them:
+Agents: Invoke with `@agent-navigating-ai-reality-plugin:<name>` or let Claude pick them:
 
 | Agent | What it does |
 | :--- | :--- |
@@ -107,9 +124,9 @@ These parts load automatically when the plugin is installed in Claude Code (term
 | `devils-advocate` | Independent critic that sees only the plan it is handed and makes the strongest honest case against it |
 | `content-verifier` | Maintainer tool: re-checks the claims in `references/` against primary sources and returns a dated corrections report for review. Never edits the files |
 
-**Voices (output styles).** Pick one with `/output-style`: *Cranky old man* (blunt, skeptical, allergic to hype), *Kitchen-table explainer* (patient and simple, for people new to AI), *Auditor* (terse, every claim tagged sourced or generated). Voices change attitude and wording only; facts, sources and safety warnings stay the same.
+Voices (output styles): Pick one with `/output-style`: *Cranky old man* (blunt, skeptical, allergic to hype), *Kitchen-table explainer* (patient and simple, for people new to AI), *Auditor* (terse, every claim tagged sourced or generated). Voices change attitude and wording only; facts, sources and safety warnings stay the same.
 
-**Releases need a person.** `scripts/attach_github_release_v3.sh` and the tag workflow only create or update a *draft* release. Publishing happens when a person reviews the draft and presses Publish in GitHub, or reruns the script with `PUBLISH=1`, which also refuses to publish a draft holding unexpected files.
+Releases need a person: `scripts/attach_github_release_v3.sh` and the tag workflow only create or update a *draft* release. Publishing happens when a person reviews the draft and presses Publish in GitHub, or reruns the script with `PUBLISH=1`, which also refuses to publish a draft holding unexpected files.
 
 
 ## 3b. Optional Mods (Claude Code only)
@@ -120,7 +137,7 @@ These parts load automatically when the plugin is installed in Claude Code (term
 /plugin install reality-lens-mods@navigating-ai-reality
 ```
 
-- **Status band** above the prompt: agreements in a row (out of 3), AI time today against the 4-hour Brain Fry line, and how many sourced and generated claims Claude has made this session.
+- Status band above the prompt: agreements in a row (out of 3), AI time today against the 4-hour Brain Fry line, and how many sourced and generated claims Claude has made this session.
 - Agreement alert and Challenge Pass: on the third reply in a row that is only an agreement ("yes", "ok", "sounds good", a thumbs-up), with no question or pushback, a toast appears and Claude is asked to give the strongest honest case against the current direction before it carries on.
 - Scam alert: when you paste a message with classic scam signs (gift cards, wire or crypto payment, a recovery phrase, remote access apps, "verify your account", pressure to act fast, guaranteed returns), a toast names the signs and points you to `/scam-radar`.
 - 4-hour toast: once a day, when your active AI time passes 4 hours. Gaps over 5 minutes count as breaks, except while Claude is still answering. Two sessions open at the same time each add their own time, so the total can run high.
