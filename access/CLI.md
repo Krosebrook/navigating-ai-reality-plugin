@@ -1,6 +1,6 @@
 # Reality Lens from a command line (CLI)
 
-Follow the local plugin installation in the README, then run `/navigating-ai-reality-plugin:doctor` inside Claude Code. Review its output before approving a repair. Enable the optional mod separately if you accept local daily usage tracking.
+Follow the local plugin installation in the README, then run `/navigating-ai-reality-plugin:doctor` inside Claude Code. Review its output before approving a repair. Install the optional mod separately if you accept local daily usage tracking.
 
 ## Local terminal
 

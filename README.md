@@ -33,7 +33,7 @@ If you use Claude in your web browser or desktop app, you do not need terminal c
 
 ## Under the hood (for developers)
 
-For engineers using Claude Code, local `stdio`, or remote Streamable HTTP MCP clients (`2025-11`), full setup instructions, hooks, agents, and test commands are below.
+For engineers using Claude Code, local `stdio`, or remote Streamable HTTP MCP clients (`2025-11`), full setup instructions, hooks, agents, and test commands are below. Release notes and security disclosure rules live in [CHANGELOG.md](CHANGELOG.md) and [SECURITY.md](SECURITY.md).
 
 | Interface | Where you work | First step |
 | --- | --- | --- |
@@ -93,7 +93,7 @@ cd navigating-ai-reality-plugin
 ```
 
 
-## 3. All 8 Slash Commands & 11 Stateless MCP Tools (`v3.0.1`)
+## 3. All 8 Citizen Slash Commands & 11 Stateless MCP Tools (`v3.0.1`, plus `/doctor`)
 
 | Slash Command | MCP Tool | Purpose |
 | :--- | :--- | :--- |
