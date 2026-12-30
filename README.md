@@ -1,5 +1,7 @@
 # Loxihart Beacon · Civic Compass
 
+[![Build and Release](https://github.com/Krosebrook/navigating-ai-reality-plugin/actions/workflows/build-and-release.yml/badge.svg)](https://github.com/Krosebrook/navigating-ai-reality-plugin/actions/workflows/build-and-release.yml) [![Release](https://img.shields.io/github/v/release/Krosebrook/navigating-ai-reality-plugin?color=026BD2)](https://github.com/Krosebrook/navigating-ai-reality-plugin/releases) [![License: MIT](https://img.shields.io/badge/license-MIT-026BD2)](LICENSE)
+
 > **Not a developer? Using Claude in your browser or desktop app?** Skip the server and terminal setup below. Download the 1-click web skill directly ([navigating-ai-reality-web.zip](https://krosebrook.github.io/downloads/navigating-ai-reality-web.zip)), start from the [7-Day Claude Duet Quick-Start](https://krosebrook.github.io/duet.html), or open the [GUI guide](access/GUI.md).
 
 ## Choose your interface
@@ -17,26 +19,25 @@ Urgent protection comes first. The doctor command does not require a questionnai
 
 Try "Set this up for my workflow" with a specific task. Answer only what matters, say "skip" for a generic draft, or "reset setup" to start over. Answers stay in the task instructions. Host chat retention still applies. No automatic account sync or profile storage.
 
-> **Loxihart Suite:** `Loxihart Beacon` (`loxihart-beacon`) · **Architectural Role:** Civic Compass · **Lexicon:** *Beacon*
-> **Purpose:** Production Claude plugin, stateless MCP 2025.11 server, deterministic hooks, and citizen safety suite.
+> Loxihart Suite: `Loxihart Beacon` (`loxihart-beacon`) · Architectural Role: Civic Compass · Lexicon: *Beacon*
+> Purpose: Production Claude plugin, stateless MCP 2025.11 server, deterministic hooks, and citizen safety suite.
 
-Production-grade **Claude Code Plugin**, **AgentSkill**, and **11-Tool Stateless MCP Server** (supporting both **Local `stdio`** and **Remote `Streamable HTTP`**) synthesized from 39 research notebooks to close the public AI capability-awareness gap while defending against cognitive, financial, career, and cyber threats.
+Production-grade Claude Code Plugin, AgentSkill, and 11-Tool Stateless MCP Server (supporting both local `stdio` and remote `Streamable HTTP`) synthesized from 39 research notebooks to close the public AI capability-awareness gap while defending against cognitive, financial, career, and cyber threats.
 
----
 
 ## 1. Connect as a Remote Streamable HTTP MCP Server (Web & IDE Clients)
 
 This repository includes `reality_lens_http_app.py` (fail-closed Bearer auth, explicit CORS allowlist, `Host` allowlist, and proxy IP lockdown), a multi-stage non-root `Dockerfile`, and a declarative `render.yaml` Blueprint:
 
-1. **Deploy on Render**: Open **Render Dashboard -> New -> Blueprint**, select `Krosebrook/navigating-ai-reality-plugin`, and enter a secret value for `REALITY_LENS_BEARER_TOKEN` (`RENDER_EXTERNAL_HOSTNAME` is allowlisted automatically).
-2. **Deploy on Cloud Run (Alternative)**:
+1. Deploy on Render: Open Render Dashboard -> New -> Blueprint, select `Krosebrook/navigating-ai-reality-plugin`, and enter a secret value for `REALITY_LENS_BEARER_TOKEN` (`RENDER_EXTERNAL_HOSTNAME` is allowlisted automatically).
+2. Deploy on Cloud Run (Alternative):
    ```bash
    gcloud run deploy reality-lens-mcp --source . --port 8000 --allow-unauthenticated \
      --set-env-vars REALITY_LENS_BEARER_TOKEN=YOUR_SECRET
    gcloud run services update reality-lens-mcp \
      --update-env-vars REALITY_LENS_ALLOWED_HOSTS="$(gcloud run services describe reality-lens-mcp --format='value(status.url)')"
    ```
-3. **Verify Health Endpoint**:
+3. Verify Health Endpoint:
    ```bash
    curl -s https://YOUR-SERVICE-HOST/health
    ```
@@ -56,7 +57,6 @@ This repository includes `reality_lens_http_app.py` (fail-closed Bearer auth, ex
    }
    ```
 
----
 
 ## 2. Local Claude Code CLI plugin installation (`stdio`)
 
@@ -75,7 +75,6 @@ cd navigating-ai-reality-plugin
 ./install.sh
 ```
 
----
 
 ## 3. All 8 Citizen Slash Commands & 11 Stateless MCP Tools (`v3.0.1`)
 
@@ -90,7 +89,6 @@ cd navigating-ai-reality-plugin
 | `/scam-radar` | `reality_lens_scam_and_bank_run_radar` | SEC Form 8-K vs 10-K Grammar of the Scam detector and AI Bank Run liquidity air-gap |
 | `/brain-fry-guard` | `reality_lens_brain_fry_and_family_guard` | BCG/HBR AI Brain Fry guard (`>= 4.0h/day` high-risk threshold, +39% major error rate), workslop phrase check, and Vivienne Ming's Nemesis Prompt |
 
----
 
 ## 3a. Safety, Self-Check, Agents and Voices
 
@@ -113,7 +111,6 @@ These parts load automatically when the plugin is installed in Claude Code (term
 
 **Releases need a person.** `scripts/attach_github_release_v3.sh` and the tag workflow only create or update a *draft* release. Publishing happens when a person reviews the draft and presses Publish in GitHub, or reruns the script with `PUBLISH=1`, which also refuses to publish a draft holding unexpected files.
 
----
 
 ## 3b. Optional Mods (Claude Code only)
 
@@ -124,14 +121,13 @@ These parts load automatically when the plugin is installed in Claude Code (term
 ```
 
 - **Status band** above the prompt: agreements in a row (out of 3), AI time today against the 4-hour Brain Fry line, and how many sourced and generated claims Claude has made this session.
-- **Agreement alert and Challenge Pass**: on the third reply in a row that is only an agreement ("yes", "ok", "sounds good", a thumbs-up), with no question or pushback, a toast appears and Claude is asked to give the strongest honest case against the current direction before it carries on.
-- **Scam alert**: when you paste a message with classic scam signs (gift cards, wire or crypto payment, a recovery phrase, remote access apps, "verify your account", pressure to act fast, guaranteed returns), a toast names the signs and points you to `/scam-radar`.
-- **4-hour toast**: once a day, when your active AI time passes 4 hours. Gaps over 5 minutes count as breaks, except while Claude is still answering. Two sessions open at the same time each add their own time, so the total can run high.
-- **`/claims` panel**: every line Claude tagged `[SOURCED]` or `[GENERATED]` this session, newest first, with https source links. Clear and Close buttons.
+- Agreement alert and Challenge Pass: on the third reply in a row that is only an agreement ("yes", "ok", "sounds good", a thumbs-up), with no question or pushback, a toast appears and Claude is asked to give the strongest honest case against the current direction before it carries on.
+- Scam alert: when you paste a message with classic scam signs (gift cards, wire or crypto payment, a recovery phrase, remote access apps, "verify your account", pressure to act fast, guaranteed returns), a toast names the signs and points you to `/scam-radar`.
+- 4-hour toast: once a day, when your active AI time passes 4 hours. Gaps over 5 minutes count as breaks, except while Claude is still answering. Two sessions open at the same time each add their own time, so the total can run high.
+- `/claims` panel: every line Claude tagged `[SOURCED]` or `[GENERATED]` this session, newest first, with https source links. Clear and Close buttons.
 
 Nothing leaves your computer and no model is called. Claim text stays in the session only; the one thing saved to disk is today's time total. Tests: `cd mods/reality-lens-mods && claude plugin test`.
 
----
 
 ## 4. Run the 12-Gate Deterministic Validator & Security Test Suite
 
@@ -143,4 +139,4 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m pytest -v
 
 ## License
 
-MIT - Copyright (c) 2026 Kyle Rosebrook (`Krosebrook`)
+MIT - Copyright (c) 2026 Kyle (`@Krosebrook`)
