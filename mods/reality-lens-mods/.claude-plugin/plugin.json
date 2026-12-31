@@ -1,0 +1,7 @@
+{
+  "name": "reality-lens-mods",
+  "version": "0.1.0",
+  "description": "Optional Claude Code mods for Reality Lens: a status band, scam and agreement-streak alerts, and a /claims panel of sourced and generated claims.",
+  "author": { "name": "Kyle Rosebrook", "url": "https://github.com/Krosebrook" },
+  "types": "./types/index.d.ts"
+}
