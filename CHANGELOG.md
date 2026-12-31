@@ -2,6 +2,13 @@
 
 All notable changes to `navigating-ai-reality-plugin` (`Loxihart Beacon · Civic Compass`) are documented in this file.
 
+## [3.0.2] - 2026-12-31
+
+### Fixed
+- The release ZIP now includes `mods/reality-lens-mods`, so every plugin listed in its marketplace file can be installed from it.
+- Release packaging uses one script, `scripts/package_plugin.sh`, which packs only committed files.
+- Version number raised so that installs holding the 3.0.1 manifest receive an update. The published 3.0.1 ZIP has a `plugin.json` that current Claude Code rejects.
+
 ## [Unreleased]
 
 ### Added

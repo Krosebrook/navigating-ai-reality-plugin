@@ -2,7 +2,7 @@
 
 ## Reporting a Vulnerability
 
-Please do not open a public GitHub issue for security vulnerabilities in `Krosebrook/navigating-ai-reality-plugin` (Reality Lens `v3.0.1`).
+Please do not open a public GitHub issue for security vulnerabilities in `Krosebrook/navigating-ai-reality-plugin` (Reality Lens `v3.0.2`).
 
 Report vulnerabilities privately through one of these channels:
 
