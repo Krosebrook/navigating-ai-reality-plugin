@@ -162,7 +162,19 @@ def test_failed_package_run_preserves_existing_archive_and_handles_leading_dash(
     )
     assert failed.returncode != 0
     assert existing.read_bytes() == b"keep-previous-zip"
-    assert list(non_git.glob(".package-plugin.*.zip")) == []
+    assert list(non_git.glob(".package-plugin.*")) == []
+
+    dir_target = tmp_path / "dir_target"
+    dir_target.mkdir()
+    dir_failed = subprocess.run(
+        ["bash", str(ROOT / "scripts/package_plugin.sh"), str(dir_target)],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert dir_failed.returncode != 0
+    assert list(dir_target.iterdir()) == []
 
     repo, _, _ = _setup(tmp_path / "dash_case")
     dash_proc = subprocess.run(

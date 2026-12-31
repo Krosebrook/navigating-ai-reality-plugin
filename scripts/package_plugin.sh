@@ -7,9 +7,13 @@ case "$archive" in
   /* | ./* | ../*) archive_path="$archive" ;;
   *) archive_path="./$archive" ;;
 esac
+if [[ -d "$archive_path" ]]; then
+  printf 'Error: archive output path is a directory: %s\n' "$archive_path" >&2
+  exit 1
+fi
 archive_dir="$(dirname -- "$archive_path")"
 mkdir -p -- "$archive_dir"
-tmp_archive="$(mktemp "${archive_dir}/.package-plugin.XXXXXX.zip")"
+tmp_archive="$(mktemp "${archive_dir}/.package-plugin.XXXXXX")"
 trap 'rm -f -- "$tmp_archive"' EXIT
 
 git archive --format=zip --output="$tmp_archive" HEAD -- \
@@ -17,5 +21,9 @@ git archive --format=zip --output="$tmp_archive" HEAD -- \
   mods/reality-lens-mods reality_lens_http_app.py Dockerfile .dockerignore render.yaml scripts \
   .mcp.json .env.example install.sh requirements.txt LICENSE README.md CHANGELOG.md SECURITY.md
 unzip -t "$tmp_archive"
+if [[ -d "$archive_path" ]]; then
+  printf 'Error: archive output path is a directory: %s\n' "$archive_path" >&2
+  exit 1
+fi
 mv -f -- "$tmp_archive" "$archive_path"
 trap - EXIT
