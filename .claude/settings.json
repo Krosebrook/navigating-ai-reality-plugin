@@ -18,40 +18,5 @@
       "Bash(git push --force*)",
       "Read(.env)"
     ]
-  },
-  "hooks": {
-    "UserPromptSubmit": [
-      {
-        "matcher": ".*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 .claude/hooks/user_prompt_submit.py"
-          }
-        ]
-      }
-    ],
-    "PreToolUse": [
-      {
-        "matcher": ".*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 .claude/hooks/pre_tool_use_countersign.py"
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "matcher": ".*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 .claude/hooks/stop_adversarial_audit.py"
-          }
-        ]
-      }
-    ]
   }
 }

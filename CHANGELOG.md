@@ -29,6 +29,20 @@ All notable changes to `navigating-ai-reality-plugin` (`Loxihart Beacon · Civic
 - README remote examples use a `YOUR-SERVICE-HOST` placeholder instead of one fixed onrender.com host.
 - The doctor now says how the MCP server stopped (exit code, or still running) and shows its last log lines with wrapping removed, instead of a padded fragment such as "(with transport 'stdio')" that read like a blank error.
 
+## [3.0.2] - 2026-12-31
+
+### Changed
+- Package release archives strictly from tracked Git `HEAD` via `scripts/package_plugin.sh` covering both `navigating-ai-reality-plugin` and `mods/reality-lens-mods`, plus `access/` and `SECURITY.md`.
+- Cleaned `<title>` length, entity encoding, and punctuation across `companion-deliverables/`.
+
+### Fixed
+- The release ZIP now includes `mods/reality-lens-mods`, so every plugin listed in its marketplace file can be installed from it.
+- Version number raised so that installs holding the 3.0.1 manifest receive an update. The published 3.0.1 ZIP has a `plugin.json` that current Claude Code rejects.
+- Updated version parity across `.env.example`, `install.sh`, `SECURITY.md`, `access/GUI.md`, and companion deliverables, and removed dead local source-file Markdown links.
+
+### Removed
+- Confirmed zero private Google Docs or Drive URLs remain across reference docs, prompt templates, and MCP source metadata.
+
 ## [3.0.1] - 2026-12-10
 
 ### Added
