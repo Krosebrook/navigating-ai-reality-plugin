@@ -88,7 +88,7 @@ def test_first_run_makes_a_draft_and_does_not_publish(tmp_path):
     for rel in (".claude/memories/private.md", "scripts/__pycache__/local.pyc", "scripts/local.txt"):
         path = repo / rel
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("local only")
+        path.write_text("local only", encoding="utf-8")
     proc = _run(repo, env)
     assert proc.returncode == 0, proc.stderr + proc.stdout
     with zipfile.ZipFile(next(repo.glob("navigating-ai-reality-plugin-*.zip"))) as archive:
@@ -101,6 +101,8 @@ def test_first_run_makes_a_draft_and_does_not_publish(tmp_path):
             manifest = Path(plugin["source"]) / ".claude-plugin/plugin.json"
             assert json.loads(archive.read(manifest.as_posix()))["name"] == plugin["name"]
         assert "mods/reality-lens-mods/hooks/register.js" in names
+        assert "access/GUI.md" in names
+        assert "SECURITY.md" in names
     data = json.loads(state.read_text())
     assert data["release"]["draft"] is True
     assert not any(c[:2] == ["release", "edit"] for c in data["calls"])

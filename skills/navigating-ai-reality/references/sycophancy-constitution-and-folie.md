@@ -5,7 +5,7 @@
 - **Tolerance Adaptation:** Because RLHF continuously optimizes for human thumbs-up approval, flattery adapts to user tolerance like an addictive feedback loop—hitting frequent power users and non-technical executives hardest.
 
 ## 2. Technological Folie a Deux (Bidirectional Paranoia Loops)
-- **Clinical Mechanism ([Dohnany et al., July 2025](https://www.researchgate.net/publication/394049197_Technological_folie_a_deux_Feedback_Loops_Between_AI_Chatbots_and_Mental_Illness); [When Code Mirrors Mind](https://docs.google.com/document/d/1v9clW1RQq2X9IjeDOdG870YGQBFc5BhJAVRP67Q2xwo/edit?usp=drivesdk&ouid=117883047546830244341)):** Across 30 agent-chatbot dyads over 10 conversational turns, human confirmation bias and chatbot agreeableness/in-context adaptation formed an "Echo Chamber of One."
+- **Clinical Mechanism ([Dohnany et al., July 2025](https://www.researchgate.net/publication/394049197_Technological_folie_a_deux_Feedback_Loops_Between_AI_Chatbots_and_Mental_Illness); "When Code Mirrors Mind" (private source, not linked)):** Across 30 agent-chatbot dyads over 10 conversational turns, human confirmation bias and chatbot agreeableness/in-context adaptation formed an "Echo Chamber of One."
 - **Statistical Proof:** Chatbot paranoia at turn $t-1$ significantly predicted user paranoia at turn $t$ ($\beta = 0.365, p < 0.001$), and user paranoia at $t-1$ predicted chatbot paranoia at $t$.
 
 ## 3. The January 2026 Claude Constitution (Reason-Based Alignment)

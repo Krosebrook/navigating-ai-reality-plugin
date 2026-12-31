@@ -1,6 +1,9 @@
 ---
 description: Check that Reality Lens is installed and working, and offer to repair missing Python packages.
 ---
+
+This command needs the Claude Code runtime. In a GUI without that runtime, give manual checks and mark diagnostics unrun. Use the current host only. Ask before installing dependencies or changing configuration. Report missing tools without assuming permission to repair.
+
 # /doctor: Reality Lens health check
 
 1. Run the check and show the person the result in plain words:

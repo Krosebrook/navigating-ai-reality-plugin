@@ -1,0 +1,62 @@
+name: Release Standalone Web / Duet Skill ZIP
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-web-zip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
+      - name: Build and validate navigating-ai-reality-web.zip
+        run: python3 scripts/build_web_zip.py
+
+      - name: Upload web skill ZIP artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: navigating-ai-reality-web-zip
+          path: dist/navigating-ai-reality-web.zip
+
+  attach-to-draft-release:
+    needs: build-web-zip
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download web skill ZIP artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: navigating-ai-reality-web-zip
+          path: release-assets
+
+      - name: Attach navigating-ai-reality-web.zip to draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          IS_DRAFT="$(gh release view "${GITHUB_REF_NAME}" --repo "${{ github.repository }}" --json isDraft --jq '.isDraft' 2>/dev/null || true)"
+          if [[ -z "${IS_DRAFT}" ]]; then
+            gh release create "${GITHUB_REF_NAME}" --draft --generate-notes --repo "${{ github.repository }}"
+          elif [[ "${IS_DRAFT}" != "true" ]]; then
+            echo "Release ${GITHUB_REF_NAME} is already public; refusing to overwrite." >&2
+            exit 1
+          fi
+          gh release upload "${GITHUB_REF_NAME}" \
+            release-assets/navigating-ai-reality-web.zip \
+            --repo "${{ github.repository }}" \
+            --clobber

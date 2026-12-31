@@ -23,12 +23,24 @@ srv = str(Path(sys.argv[2]).resolve())
 data = {"mcpServers": {}}
 if cfg.exists():
     try:
-        data = json.loads(cfg.read_text(encoding="utf-8"))
+        raw = cfg.read_text(encoding="utf-8-sig")
+        data = json.loads(raw) if raw.strip() else {"mcpServers": {}}
     except (OSError, ValueError) as exc:
-        sys.exit(f"Cannot read {cfg} ({exc}). Fix the file and retry. No settings were changed.")
+        sys.stderr.write(
+            f"Stopped: your Claude Desktop config at {cfg} could not be read ({exc}).\n"
+            "Nothing was changed, so your other connectors are still there.\n"
+            "Fix or remove the broken file, then run this installer again.\n"
+        )
+        sys.exit(1)
     if not isinstance(data, dict) or not isinstance(data.get("mcpServers", {}), dict):
-        sys.exit(f"Expected JSON objects for the config and mcpServers in {cfg}. No settings were changed.")
-    shutil.copy2(cfg, cfg.with_suffix(".json.bak"))
+        sys.stderr.write(
+            f"Stopped: {cfg} is not in the shape Claude Desktop uses (an object with an 'mcpServers' object).\n"
+            "Nothing was changed.\n"
+        )
+        sys.exit(1)
+    backup = cfg.with_suffix(".json.bak")
+    shutil.copy2(cfg, backup)
+    print("Backed up your existing config to:", backup)
 data.setdefault("mcpServers", {})["reality_lens"] = {
     "command": "python3",
     "args": ["-B", srv],

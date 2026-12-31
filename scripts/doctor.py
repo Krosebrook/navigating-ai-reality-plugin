@@ -117,6 +117,32 @@ def read_result(stream, request_id: int) -> dict:
     raise EOFError
 
 
+def server_log_tail(errors, records: int = 3, limit: int = 600) -> str:
+    """The last few log records the server wrote to stderr, as one line.
+
+    Log libraries wrap one record over several indented lines, so the last raw
+    line alone can be a fragment such as "with transport 'stdio'". Indented
+    lines are joined to the record they continue, banner borders and padding
+    are dropped, and the result keeps its end (where the error is) within
+    `limit` characters.
+    """
+    box = "\u2500\u2502\u256d\u256e\u256f\u2570"  # banner border characters
+    errors.seek(0)
+    joined: list[str] = []
+    for raw in errors.read().splitlines():
+        text = " ".join(raw.strip(box + " \t").split())
+        if not text:
+            continue
+        if joined and raw[:1] in (" ", "\t"):
+            joined[-1] += " " + text
+        else:
+            joined.append(text)
+    tail = " / ".join(joined[-records:])
+    if len(tail) > limit:
+        tail = "..." + tail[-(limit - 3):]
+    return tail or "no output"
+
+
 def list_tools(proc: subprocess.Popen) -> list:
     messages = [
         {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
@@ -150,10 +176,14 @@ def check_server(r: Report, python: str) -> None:
                 proc.wait()
                 r.bad("The MCP server did not answer within 20 seconds.")
                 return
-            except (EOFError, BrokenPipeError):
-                errors.seek(0)
-                tail = (errors.read().strip().splitlines() or ["no output"])[-1].strip()
-                r.bad(f"The MCP server started but did not list its tools ({tail}).")
+            except (EOFError, BrokenPipeError) as exc:
+                try:
+                    code = proc.wait(timeout=2)
+                    how = f"exited with code {code}"
+                except subprocess.TimeoutExpired:
+                    how = "stopped answering but is still running"
+                r.bad(f"The MCP server {how} before it listed its tools ({type(exc).__name__}). "
+                      f"Last server output: {server_log_tail(errors)}")
                 return
             finally:
                 if proc.poll() is None:
@@ -165,7 +195,7 @@ def check_server(r: Report, python: str) -> None:
         r.bad(f"Could not start the MCP server ({exc}).")
         return
     except ValueError as exc:
-        r.bad(f"Invalid MCP response ({exc}).")
+        r.bad(f"Invalid MCP response ({type(exc).__name__}: {str(exc) or 'no message'}).")
         return
     if len(tools) != EXPECTED_TOOLS:
         r.bad(f"The MCP server lists {len(tools)} tools; {EXPECTED_TOOLS} were expected.")
