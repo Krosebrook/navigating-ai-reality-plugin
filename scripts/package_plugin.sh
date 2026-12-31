@@ -6,5 +6,5 @@ archive="${1:?expected output ZIP path}"
 git archive --format=zip --output="$archive" HEAD -- \
   .claude-plugin .claude access commands skills agents hooks output-styles companion-deliverables \
   mods/reality-lens-mods reality_lens_http_app.py Dockerfile .dockerignore render.yaml scripts \
-  .mcp.json .env.example install.sh requirements.txt LICENSE README.md CHANGELOG.md
+  .mcp.json .env.example install.sh requirements.txt LICENSE README.md CHANGELOG.md SECURITY.md
 unzip -t "$archive"
