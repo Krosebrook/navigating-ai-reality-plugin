@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-12-Gate Production Plugin, AgentSkill & Streamable HTTP Validator (v3.0.1 — 11 Tools / 39 Notebooks)
+12-Gate Production Plugin, AgentSkill & Streamable HTTP Validator (v3.0.1 - 11 Tools / 39 Notebooks)
 """
 import sys
 
