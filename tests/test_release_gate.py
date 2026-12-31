@@ -146,3 +146,31 @@ def test_allowed_update_of_a_public_release_says_so_and_does_not_claim_nothing_w
     assert proc.returncode == 0, proc.stderr + proc.stdout
     assert "Nothing was published" not in proc.stdout
     assert "public release" in proc.stdout
+
+
+def test_failed_package_run_preserves_existing_archive_and_handles_leading_dash(tmp_path):
+    non_git = tmp_path / "not_a_repo"
+    non_git.mkdir()
+    existing = non_git / "existing-release.zip"
+    existing.write_bytes(b"keep-previous-zip")
+    failed = subprocess.run(
+        ["bash", str(ROOT / "scripts/package_plugin.sh"), str(existing)],
+        cwd=non_git,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert failed.returncode != 0
+    assert existing.read_bytes() == b"keep-previous-zip"
+    assert list(non_git.glob(".package-plugin.*.zip")) == []
+
+    repo, _, _ = _setup(tmp_path / "dash_case")
+    dash_proc = subprocess.run(
+        ["bash", "scripts/package_plugin.sh", "-dash-release.zip"],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert dash_proc.returncode == 0, dash_proc.stderr + dash_proc.stdout
+    assert (repo / "-dash-release.zip").is_file()

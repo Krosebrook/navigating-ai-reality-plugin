@@ -11,7 +11,7 @@ Report vulnerabilities privately through one of these channels:
 
 ## Supported Versions
 
-Security fixes apply to the default `main` branch and the latest tagged release (`v3.0.2`), where applicable.
+Security fixes apply to the default `main` branch and the latest tagged release, where applicable.
 
 ## Response Expectations
 
