@@ -176,13 +176,18 @@ def test_failed_package_run_preserves_existing_archive_and_handles_leading_dash(
     assert dir_failed.returncode != 0
     assert list(dir_target.iterdir()) == []
 
-    repo, _, _ = _setup(tmp_path / "dash_case")
+    dash_case = tmp_path / "dash_case"
+    dash_case.mkdir()
+    repo, _, _ = _setup(dash_case)
     dash_proc = subprocess.run(
-        ["bash", "scripts/package_plugin.sh", "-dash-release.zip"],
+        ["bash", "-c", "umask 0022 && bash scripts/package_plugin.sh -dash-release.zip"],
         cwd=repo,
         capture_output=True,
         text=True,
         timeout=120,
     )
     assert dash_proc.returncode == 0, dash_proc.stderr + dash_proc.stdout
-    assert (repo / "-dash-release.zip").is_file()
+    dash_zip = repo / "-dash-release.zip"
+    assert dash_zip.is_file()
+    if os.name == "posix":
+        assert (dash_zip.stat().st_mode & 0o777) == 0o644

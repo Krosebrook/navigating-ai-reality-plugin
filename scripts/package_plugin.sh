@@ -21,6 +21,8 @@ git archive --format=zip --output="$tmp_archive" HEAD -- \
   mods/reality-lens-mods reality_lens_http_app.py Dockerfile .dockerignore render.yaml scripts \
   .mcp.json .env.example install.sh requirements.txt LICENSE README.md CHANGELOG.md SECURITY.md
 unzip -t "$tmp_archive"
+umask_octal="$(umask)"
+chmod "$(printf '%04o' "$(( 0666 & ~8#${umask_octal} ))")" "$tmp_archive"
 if [[ -d "$archive_path" ]]; then
   printf 'Error: archive output path is a directory: %s\n' "$archive_path" >&2
   exit 1
