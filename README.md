@@ -21,7 +21,7 @@ Most AI advice swings between breathless hype and panic. This toolkit gives you 
 
 - No tracking or hidden accounts: when you use the browser starter file, it is just plain-text instructions you upload into Claude. Nothing phones home, and no extra software is installed.
 - Extra pause before money moves (optional developer plugin): if you use the full Claude Code plugin, a built-in safety check pauses and asks for your explicit approval before any connected tool can touch payments, transfers, or invoices.
-- Current as of December 2026 (`v3.0.1`): built from 39 reviewed research notebooks and checked automatically on every update. You can also run a built-in claim checker to verify any statistic against its primary source.
+- Current as of December 2026 (`v3.0.2`): built from 39 reviewed research notebooks and checked automatically on every update. You can also run a built-in claim checker to verify any statistic against its primary source.
 
 ## How to start (no coding required)
 
@@ -93,7 +93,7 @@ cd navigating-ai-reality-plugin
 ```
 
 
-## 3. All 8 Citizen Slash Commands & 11 Stateless MCP Tools (`v3.0.1`, plus `/doctor`)
+## 3. All 8 Citizen Slash Commands & 11 Stateless MCP Tools (`v3.0.2`, plus `/doctor`)
 
 | Slash Command | MCP Tool | Purpose |
 | :--- | :--- | :--- |

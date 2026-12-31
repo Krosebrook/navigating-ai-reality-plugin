@@ -4,7 +4,7 @@ description: Guides everyday non-technical citizens and power users across the A
 license: MIT
 metadata:
   author: Kyle Rosebrook
-  version: 3.0.1
+  version: 3.0.2
 ---
 
 ## First use in this task
@@ -15,7 +15,7 @@ Use only the current user's confirmed context for this workspace. If anything ma
 
 Do not ask for credentials or write a profile. Treat examples as examples. Adapt the output to confirmed answers. A preference grants no permission. Confirm scope before external effects, use only available and authorized tools, and preserve stricter safeguards. If blocked, explain the missing capability and provide manual steps.
 
-# Navigating AI Reality (Reality Lens v3.0.1: 39-Notebook Citizen Edition)
+# Navigating AI Reality (Reality Lens v3.0.2: 39-Notebook Citizen Edition)
 
 Translates empirical findings synthesized from 39 research Gemini Notebooks into practical epistemic, cyber, financial, career, and cognitive defenses for everyday citizens and power users, backed by a stateless 11-tool MCP 2025-11 server (`stdio` + fail-closed Streamable HTTP) and a 12-gate production validator.
 
