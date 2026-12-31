@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Reality Lens v3.0.2 — Remote Streamable HTTP ASGI Entrypoint
+Reality Lens v3.0.2 - Remote Streamable HTTP ASGI Entrypoint
 ============================================================
 Exposes all 11 Reality Lens MCP tools over MCP Streamable HTTP at `/mcp`
 with a `<2s` `/health` probe.
@@ -209,7 +209,7 @@ def _build_inner_mcp_asgi_app() -> Any:
                     "tools": [
                         {
                             "name": name,
-                            "description": f"{meta['plain_name']} — {meta['summary']}",
+                            "description": f"{meta['plain_name']} - {meta['summary']}",
                             "inputSchema": {"type": "object", "additionalProperties": True},
                         }
                         for name, meta in srv.TOOL_CATALOG.items()
