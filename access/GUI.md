@@ -7,7 +7,7 @@ New to Claude or redeeming a Claude Duet pass? Start with the plain-English [Cla
 Claude Duet automatically inherits custom skills uploaded to your Claude account. To install Reality Lens without a terminal or local software:
 
 1. Download the ready-to-upload web skill archive: [`navigating-ai-reality-web.zip`](https://krosebrook.github.io/downloads/navigating-ai-reality-web.zip) (do not unzip it).
-   - Note: do not upload `navigating-ai-reality-plugin-v*.zip` from GitHub Releases into Claude.ai. That archive is the full developer Claude Code plugin bundle and fails web skill upload validation.
+   - Note: do not upload `navigating-ai-reality-plugin-v3.0.2.zip` from GitHub Releases into Claude.ai. That archive is the full developer Claude Code plugin bundle and fails web skill upload validation.
 2. In Claude on the web, open `Settings > Capabilities` and turn on `Create and edit files` (Code execution).
 3. Open `Customize > Skills`, click `+ Add > Upload skill`, and upload `navigating-ai-reality-web.zip`.
 4. Toggle the skill on. Ask in plain English for a `"reality check"`, `"scam check"`, `"brain fry guard"`, `"career shield"`, or `"safety scan"`.

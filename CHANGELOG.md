@@ -4,8 +4,6 @@ All notable changes to `navigating-ai-reality-plugin` (`Loxihart Beacon · Civic
 
 ## [Unreleased]
 
-## [3.0.2] - 2026-12-31
-
 ### Added
 - `.claude-plugin/marketplace.json` so the repo can be added as a marketplace; `plugin.json` fixed to pass `claude plugin validate` (author object, default component folders).
 - Money guard plugin hook (`hooks/hooks.json`, `hooks/money_guard.py`): asks the person before any money-moving tool call; ignores model-written approval flags and environment variables; fails closed on unreadable input.
@@ -30,9 +28,20 @@ All notable changes to `navigating-ai-reality-plugin` (`Loxihart Beacon · Civic
 - `install.sh` stops without changing anything when the existing Claude Desktop config cannot be read, instead of replacing it with a config that holds only this server, takes its backup only after the config reads cleanly (so a broken file never replaces a good backup), and accepts an empty file or a byte-order mark.
 - README remote examples use a `YOUR-SERVICE-HOST` placeholder instead of one fixed onrender.com host.
 - The doctor now says how the MCP server stopped (exit code, or still running) and shows its last log lines with wrapping removed, instead of a padded fragment such as "(with transport 'stdio')" that read like a blank error.
-- The release ZIP now includes `mods/reality-lens-mods`, so every plugin listed in its marketplace file can be installed from it.
-- Release packaging uses one script, `scripts/package_plugin.sh`, which packs only committed files.
-- Version number raised so that installs holding the 3.0.1 manifest receive an update. The published 3.0.1 ZIP has a `plugin.json` that current Claude Code rejects.
+
+## [3.0.2] - 2026-12-31
+
+### Changed
+- Package release archives strictly from tracked Git `HEAD` via `scripts/package_plugin.sh` covering both `navigating-ai-reality-plugin` and `mods/reality-lens-mods`, plus `access/` and `SECURITY.md`.
+- Cleaned `<title>` length, entity encoding, and punctuation across `companion-deliverables/` and `SKILL.md`.
+
+### Fixed
+- The release ZIP now includes `mods/reality-lens-mods`, `access/`, and `SECURITY.md`, so every plugin listed in its marketplace file can be installed from it.
+- Release packaging uses one script, `scripts/package_plugin.sh`, which packs only committed files and removes stale target archives before writing.
+- Version number raised to `3.0.2` across `.claude-plugin/plugin.json`, `.env.example`, `install.sh`, `SECURITY.md`, `access/GUI.md`, `README.md`, `SKILL.md`, companion deliverables, and MCP/HTTP servers so installs holding the `3.0.1` manifest receive an update.
+
+### Removed
+- Confirmed zero private Google Docs or Drive URLs remain across reference docs, prompt templates, and MCP source metadata.
 
 ## [3.0.1] - 2026-12-10
 

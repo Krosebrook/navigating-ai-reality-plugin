@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Reality Lens Production MCP Server (v3.0.2 — 39-Notebook Full-Spectrum Citizen Edition)
+Reality Lens Production MCP Server (v3.0.2 - 39-Notebook Full-Spectrum Citizen Edition)
 =======================================================================================
 MCP November 2025 / 2026 Stateless Spec & April 2025 Security Baseline Compliant.
 """
