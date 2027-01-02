@@ -10,7 +10,7 @@
 ## 2. Economic Survival - The AI Layoff Trap and $44.4T Singularity Model
 
 - The AI Layoff Trap (Tsoukalas and Falk) shows how a competitive Prisoner's Dilemma pushes individual CEOs to automate and cut staff even when doing so erodes aggregate consumer demand ([YouTube](https://www.youtube.com/watch?v=O3gYyCB2n9o)).
-- Remote Digital Churn and the $44.4T Singularity Shift - Routine remote digital roles face a ~2-year life expectancy ([Emad Mostaque](https://www.youtube.com/watch?v=oOIJ8m2rSC4)). Inside Anthropic, junior technical hiring fell from 27% to 9% as agent-to-human hours reached 6-to-1 company-wide and 19-to-1 in Research ([Anthropic Report](https://www.youtube.com/watch?v=X8Qwp_naMzg)). In Anthropic's Extreme Singularity model ($44.4T US GDP by 2030), knowledge worker wages fall -11.5% while physical trades rise +33.6% and Capital's share flips from 40% to 55% ([Jack Clark IMF Lecture](https://www.youtube.com/watch?v=wS3lJpOs9Uw)).
+- Remote Digital Churn and the $44.4T Singularity Shift - Purely remote routine digital roles face a ~2-year life expectancy ([Emad Mostaque](https://www.youtube.com/watch?v=oOIJ8m2rSC4)). Inside Anthropic, junior technical hiring fell from 27% to 9% as agent-to-human hours reached 6-to-1 company-wide and 19-to-1 in Research ([Anthropic Report](https://www.youtube.com/watch?v=X8Qwp_naMzg)). In Anthropic's Extreme Singularity model ($44.4T US GDP by 2030), knowledge worker wages fall -11.5% while physical trades rise +33.6% and Capital's share flips from 40% to 55% ([Jack Clark IMF Lecture](https://www.youtube.com/watch?v=wS3lJpOs9Uw)).
 
 ## 3. Financial Self-Defense - Agent Wallets, The AI Bank Run, and Scam Grammar
 

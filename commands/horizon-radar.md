@@ -10,6 +10,6 @@ Use only the current user's confirmed context for this workspace. If anything ma
 
 Do not ask for credentials or write a profile. Treat examples as examples. Adapt the output to confirmed answers. A preference grants no permission. Confirm scope before external effects, use only available and authorized tools, and preserve stricter safeguards. If blocked, explain the missing capability and provide manual steps.
 
-# /horizon-radar: Macro AI Risk & Capability Radar
+# /horizon-radar — Macro AI Risk & Capability Radar
 
 Invoke `reality_lens_horizon_radar` on `$ARGUMENTS` to brief the user with verified citations across Recursive Self-Improvement (52x Mythos speedup), the 1,200-agent Hugging Face swarm, FLI Summer 2026 lab safety scores, Terence Tao's Math 2.0 proof crisis, and MIT Sloan's 272-expert consensus.

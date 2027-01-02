@@ -10,7 +10,7 @@ Use only the current user's confirmed context for this workspace. If anything ma
 
 Do not ask for credentials or write a profile. Treat examples as examples. Adapt the output to confirmed answers. A preference grants no permission. Confirm scope before external effects, use only available and authorized tools, and preserve stricter safeguards. If blocked, explain the missing capability and provide manual steps.
 
-# /explain-deep: IOED+ Breaker & ACTOR Self-Education Coach
+# /explain-deep — IOED+ Breaker & ACTOR Self-Education Coach
 
 Invoke `reality_lens_puncture_ioed` on `$ARGUMENTS`.
 

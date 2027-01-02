@@ -3,3 +3,7 @@ __pycache__/
 *.pyc
 .DS_Store
 .claude/memories/
+
+.venv/
+.pytest_cache/
+/navigating-ai-reality-plugin-*.zip
