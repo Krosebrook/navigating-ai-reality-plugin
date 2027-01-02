@@ -33,11 +33,13 @@ For optional mod changes (when Claude Code CLI is installed):
 
 ## Do-Not-Touch Boundaries
 
-- Do **not** overwrite `.github/workflows/build-and-release.yml` or `.mcp.json`.
+- Do **not** overwrite `.github/workflows/build-and-release.yml` or `.mcp.json` without explicit instruction.
+- Two files have two copies that must stay byte-identical (validator gate 12). Change both: `reality_lens_http_app.py` with `skills/navigating-ai-reality/scripts/reality_lens_http_app.py`, and `.claude/hooks/pre_tool_use_countersign.py` with `skills/navigating-ai-reality/scripts/pre_tool_use_countersign.py`.
 - Preserve fail-closed Bearer auth, explicit CORS/`Host` allowlists in `reality_lens_http_app.py`, and the money-guard approval hook behavior in `hooks/`.
 - Do **not** commit real secrets (keep `.env.example` placeholder-only).
+- Committed files in `.claude/`, `agents/`, `commands/`, `hooks/`, `skills/` and `scripts/` all ship to users in the release ZIP (`scripts/package_plugin.sh` has the full list). Keep maintainer-only agents, notes and session files out of them.
 
 ## Security and Cost Baseline
 
-- Zero hardcoded secrets, tokens, or signing keys (`REALITY_LENS_SIGNING_KEY`, `REALITY_LENS_BEARER_TOKEN` come from environment only).
+- No real secrets or tokens in the repo. `REALITY_LENS_BEARER_TOKEN` comes from the environment only. The tool-signing key is read from `REALITY_LENS_HMAC_KEY`, `TOOL_SIGNING_KEY` or `REALITY_LENS_SIGNING_KEY`. With none set, the server falls back to a public default in `reality_lens_mcp_server.py`, so set one on any hosted server.
 - Zero unrequested paid API keys; maintain a $0/month baseline for local testing and CI.
